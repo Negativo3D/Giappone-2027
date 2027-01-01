@@ -2,6 +2,10 @@
 
 App web di una sola pagina (`index.html`) per condividere con i compagni di viaggio il viaggio in Giappone dal 21 marzo al 1° aprile 2027. È costruita come CHO (repo `Negativo3D/CHO`): niente framework né build, installabile sul telefono come app e pubblicata con GitHub Pages. Rispondi e scrivi commit in italiano.
 
+## Dal 1° gennaio 2027: grafica e funzioni dal modello di Itinera
+
+`index.html` e `sw.js` si generano dal modello dell'app di Itinera (repo privato `Negativo3D/itinera`, `app-cliente/modello.html`) con `node strumenti/famiglia.mjs <cartella di questo repo>` lanciato da quel repo: la grafica (stile Play Store, pillola in basso con Home al centro, Home in una schermata, Viaggio a schede Voli · Hotel · Info, Servizi con app utili, SOS e Farnesina, meteo e cambio) si cambia lì, non qui a mano. Lo script copia così com'è il blocco cifrato `<script id="seme">`: il codice del viaggio non serve. Restano uguali la riga nel cloud (`sha256('giappone-2027|' + codice)` nella tabella `cho_sync`) e i dati dei telefoni: le vecchie chiavi `g27-…` passano da sole a `giappone-2027-…` (`chiaviVecchie`). Paese, fuso e coordinate delle città, che i dati della famiglia non hanno, arrivano da `predefiniti` nello script. Senza agenzia l'app mostra le impostazioni complete (Chi sei, viaggiatori, invito, collegamento al cloud). `strumenti/decifra.mjs` e `costruisci.mjs` funzionano come prima sul blocco cifrato. Le sezioni qui sotto su stile e schede descrivono la versione precedente.
+
 ## Regola d'oro: i dati del viaggio sono segreti
 
 Il repository è **pubblico**. Date, hotel, prezzi e prenotazioni stanno solo:
