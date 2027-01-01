@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Giappone 2027</title>
-<meta name="theme-color" content="#eef4f9">
+<meta name="theme-color" content="#ffffff">
 <meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -13,29 +13,37 @@
 <meta name="robots" content="noindex">
 <link rel="apple-touch-icon" sizes="180x180" href="icona-180.png?v=3">
 <link rel="icon" type="image/png" sizes="192x192" href="icona-192.png?v=3">
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+  // su iPhone e iPad niente manifest: così "Aggiungi alla schermata Home" conserva il link con il codice del viaggio
+  // (l'app installata su iOS ha una memoria separata da Safari e il codice deve arrivarle dal link)
+  if(!/iPad|iPhone|iPod/.test(navigator.userAgent) && !(navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
+    document.write('<link rel="manifest" href="manifest.webmanifest">');
+</script>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
 <script src="vendor/leaflet/leaflet.js" defer></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700;800&family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,400..700&display=swap">
 <style>
-  /* Stile Odoo, versione grande e ariosa: sempre chiaro, testi leggibili,
-     poche informazioni per schermata, dettagli in una scheda a parte. */
+  /* Stile Play Store (Material 3): fondo bianco, contenitori grigio-azzurri senza bordi e ben arrotondati,
+     pulsanti a pillola, barra in basso con la pillola sull'icona attiva, Google Sans / Roboto con pesi leggeri.
+     Pensato per il telefono in viaggio: pochi elementi grandi, tutto a portata di pollice. */
   :root{
     color-scheme:light;
-    --bg:#eef4f9; --surface:#ffffff; --surface-2:#f4f8fc; --sunken:#e7eef6;
-    --line:#e4ebf3; --line-2:#eef2f7; --ink:#132133; --muted:#4f5f75; --faint:#8494a8;
-    --teal:#0f8f9a; --teal-2:#0c6f79; --teal-soft:#dcf1f3;
-    --c-blue:#2f77d6; --c-orange:#e07a1a; --c-purple:#7c3aed; --c-red:#dc2626; --c-green:#2e9e5b; --c-cyan:#0891b2; --c-amber:#d69412;
-    --sans:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
-    --disp:"Archivo",var(--sans); --mono:"IBM Plex Mono",ui-monospace,Consolas,monospace;
-    --shadow:0 1px 2px rgba(19,33,51,.04),0 8px 24px rgba(19,33,51,.06);
+    --bg:#ffffff; --surface:color-mix(in srgb,var(--teal) 7%,#f3f4f6); --surface-2:color-mix(in srgb,var(--teal) 11%,#eef0f3); --sunken:#dde3ea;
+    --line:#c4c7c5; --line-2:#e3e7ec; --ink:#1f1f1f; --muted:#444746; --faint:#747775;
+    --bar:#ffffff; --bar-ink:#1f1f1f;
+    --teal:#01875f; --teal-2:#00704f; --teal-soft:#c4eed0;
+    --c-blue:#0b57d0; --c-orange:#c2610c; --c-purple:#7b4bc9; --c-red:#b3261e; --c-green:#01875f; --c-cyan:#00799c; --c-amber:#a05f00;
+    --sans:"Google Sans Flex","Google Sans Text","Google Sans",Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
+    --disp:"Google Sans Flex","Google Sans","Product Sans",Roboto,system-ui,sans-serif; --mono:var(--sans);
+    --r:20px; --shadow:none;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;padding:0}
   body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:17px;line-height:1.45;-webkit-font-smoothing:antialiased;
-    -webkit-text-size-adjust:100%;padding-bottom:calc(62px + env(safe-area-inset-bottom))}
+    -webkit-text-size-adjust:100%;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
   button,input,select,textarea{font:inherit;color:inherit}
   button{cursor:pointer;border:0;background:none;padding:0;text-align:inherit;transition:transform .12s ease}
   button:active{transform:scale(.98)}
@@ -43,16 +51,19 @@
   svg:not(:where(.leaflet-zoom-animated)){width:1em;height:1em;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
   @keyframes su{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
   .anim>*{animation:su .3s ease both}
+  @keyframes da-dx{from{opacity:0;transform:translateX(40px)}to{opacity:1;transform:none}}
+  @keyframes da-sx{from{opacity:0;transform:translateX(-40px)}to{opacity:1;transform:none}}
+  .scorri-sx>*{animation:da-dx .25s ease both} .scorri-dx>*{animation:da-sx .25s ease both}
   .wrap{max-width:680px;margin:0 auto;padding:0 18px}
 
   /* barra in alto */
-  .topbar{position:sticky;top:0;z-index:20;background:rgba(238,244,249,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
-    border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
-  .topbar .wrap{display:flex;align-items:center;gap:12px;height:62px}
+  .topbar{position:sticky;top:0;z-index:20;background:var(--bar);color:var(--bar-ink);padding-top:env(safe-area-inset-top)}
+  .topbar .wrap{display:flex;align-items:center;gap:12px;height:58px}
+  .topbar .iconbtn{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16);color:#fff}
   /* nella scheda Map la barra in alto galleggia sopra la mappa, che arriva fino in cima */
-  .topbar.sopra-mappa{position:fixed;left:0;right:0;background:linear-gradient(rgba(238,244,249,.94),rgba(238,244,249,.72));border-bottom:0;box-shadow:0 2px 12px rgba(19,33,51,.10)}
-  .dot{width:38px;height:38px;border-radius:11px;flex:none;background:#2a2263 url(icona-180.png) center/cover;box-shadow:0 1px 3px rgba(19,33,51,.18)}
-  .brand{flex:1;min-width:0;font-family:var(--disp);font-weight:800;font-size:1.25rem;letter-spacing:-.01em}
+  .topbar.sopra-mappa{position:fixed;left:0;right:0;background:color-mix(in srgb,var(--bar) 92%,transparent);box-shadow:0 2px 12px rgba(24,40,56,.18)}
+  .dot{width:36px;height:36px;border-radius:10px;flex:none;background:#2a2263 url(icona-180.png) center/cover;box-shadow:0 1px 3px rgba(19,33,51,.18)}
+  .brand{flex:1;min-width:0;font-family:var(--disp);font-weight:800;font-size:1.15rem;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .stato-sync{width:12px;height:12px;border-radius:50%;background:var(--faint);flex:none}
   .stato-sync.ok{background:var(--c-green)} .stato-sync.err{background:var(--c-red)} .stato-sync.corso{background:var(--c-amber)}
   .iconbtn{width:46px;height:46px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;color:var(--muted);flex:none;font-size:1.3rem}
@@ -63,24 +74,74 @@
   .sec{font-family:var(--disp);font-weight:700;font-size:1.2rem;margin:30px 2px 12px;display:flex;align-items:center;gap:10px}
   .sec .agg{margin-left:auto;font-family:var(--sans);font-size:.95rem;font-weight:600;color:var(--teal-2);display:inline-flex;align-items:center;gap:6px;padding:8px 4px}
 
+  /* Oggi */
+  .eyebrow{font-family:var(--mono);font-size:.74rem;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  .o-testa{margin:22px 2px 16px}
+  .o-grande{font-family:var(--disp);font-weight:800;font-size:2.15rem;line-height:1.08;letter-spacing:-.02em;margin-top:4px}
+  .o-grande b{color:var(--teal)}
+  .o-sotto{color:var(--muted);margin-top:6px;text-transform:none}
+  .o-testa .o-sotto::first-letter{text-transform:uppercase}
+  .carta-o{display:block;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-top:12px;overflow:hidden;box-shadow:var(--shadow)}
+  .co-testa{display:flex;align-items:center;gap:14px;width:100%;padding:16px;text-align:left}
+  .co-ic{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-size:1.4rem;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff)}
+  .co-nome{font-family:var(--disp);font-weight:800;font-size:1.22rem;line-height:1.2;margin-top:2px}
+  .co-info{color:var(--muted);font-size:.95rem;margin-top:2px}
+  .carta-o .vai{color:var(--faint);font-size:1.3rem}
+  .co-azioni{display:flex;gap:8px;padding:0 16px 16px;flex-wrap:wrap}
+  .co-azioni .btn{flex:1 1 0;min-width:0}
+  .co-azioni .btn.primary{flex:1.6 1 0}
+  .co-libero{margin:0;padding:0 16px 12px;color:var(--muted)}
+  .co-altro{display:block;width:100%;padding:12px 16px;border-top:1px solid var(--line-2);color:var(--teal-2);font-weight:600;text-align:left}
+  .linea{list-style:none;margin:0;padding:0 16px 10px;border-top:1px solid var(--line-2)}
+  .linea li{display:flex;gap:14px;padding:11px 0;border-bottom:1px solid var(--line-2);align-items:baseline}
+  .linea li:last-child{border-bottom:0}
+  .l-ora{flex:none;width:52px;font-family:var(--mono);font-weight:600;font-size:.95rem;color:var(--muted);font-variant-numeric:tabular-nums}
+  .l-cosa{flex:1;line-height:1.35}
+  .linea li.passata{opacity:.5}
+  .linea li.ora-adesso .l-ora{color:var(--teal)}
+  .linea li.ora-adesso .l-cosa{font-weight:700}
+  .rapide{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .rapida{display:flex;flex-direction:column;align-items:flex-start;gap:2px;min-height:108px;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);text-align:left;box-shadow:var(--shadow)}
+  .r-ic{width:40px;height:40px;border-radius:11px;display:grid;place-items:center;font-size:1.25rem;color:var(--c);background:color-mix(in srgb,var(--c) 12%,#fff);margin-bottom:8px}
+  .rapida b{font-size:1.02rem}
+  .rapida small{color:var(--muted);font-size:.86rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  .assistenza{display:flex;align-items:center;gap:14px;margin-top:12px;padding:14px 16px;border-radius:var(--r);background:var(--bar);color:#fff;text-decoration:none}
+  .assistenza>span:first-child{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:#f8c22a;color:var(--bar);font-size:1.25rem;flex:none}
+  .assistenza b{display:block} .assistenza small{color:#c3cedb}
+  .pallino{width:12px;height:12px;border-radius:50%;background:var(--c);flex:none}
+
   /* scheda grande in testa */
-  .hero{background:var(--surface);border:1px solid var(--line);border-radius:22px;padding:22px 20px;box-shadow:var(--shadow)}
+  .hero{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:22px 20px;box-shadow:var(--shadow)}
   .hero .grande{font-family:var(--disp);font-weight:800;font-size:2.1rem;line-height:1.1;letter-spacing:-.02em}
   .hero .grande b{color:var(--teal)}
   .hero .sotto{color:var(--muted);margin-top:6px;font-size:1rem}
   .orologi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px}
-  .quadrante{background:var(--bg);border:1px solid var(--line);border-radius:18px;padding:10px 10px 12px;text-align:center}
-  .q-nome{font-family:var(--disp);font-weight:800;font-size:1rem;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:7px}
+  .quadrante{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 10px 12px;text-align:center}
+  .q-nome{font-family:var(--mono);font-weight:600;font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--ink);margin-bottom:8px;display:flex;align-items:center;justify-content:center;gap:7px}
   .q-nome::before{content:"";width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--line)}
   .quadrante.it .q-nome::before{background:linear-gradient(90deg,#009246 33%,#fff 33% 66%,#ce2b37 66%)}
   .quadrante.jp .q-nome::before{background:radial-gradient(circle,#bc002d 0 42%,#fff 46%)}
-  .q-schermo{background:linear-gradient(180deg,#16303d,#0f2430);border-radius:13px;padding:14px 4px 12px;
+  .q-schermo{background:var(--bar);border-radius:10px;padding:14px 4px 12px;
     box-shadow:inset 0 2px 6px rgba(0,0,0,.45),0 1px 0 #fff;display:flex;justify-content:center}
   .q-ora{white-space:nowrap;font-family:var(--disp);font-weight:800;font-size:clamp(1.8rem,10.4vw,2.6rem);line-height:1;letter-spacing:.01em;font-variant-numeric:tabular-nums;
-    color:#8ff5ea;text-shadow:0 0 10px rgba(80,230,215,.55)}
+    color:#fff;text-shadow:none}
   .q-ora b{font-weight:800}
+  .q-analogico{display:none}
+  /* invito a installare l'app (solo nel browser) */
+  #installa{position:fixed;inset:0;z-index:90;background:color-mix(in srgb,var(--ink) 45%,transparent);display:flex;align-items:flex-end;justify-content:center;padding:12px;animation:su .3s ease both}
+  .in-carta{width:min(480px,100%);background:var(--surface);color:var(--ink);border-radius:26px;padding:26px 22px calc(14px + env(safe-area-inset-bottom));text-align:center;box-shadow:0 -10px 40px rgba(0,0,0,.25)}
+  .in-icona{width:76px;height:76px;border-radius:20px;box-shadow:0 6px 18px rgba(0,0,0,.18)}
+  .in-carta h2{font-family:var(--disp);font-weight:800;font-size:1.5rem;margin:12px 0 4px}
+  .in-carta p{color:var(--muted);margin:0 0 16px}
+  .in-grande{width:100%;min-height:54px;font-size:1.08rem}
+  .in-passi{text-align:left;margin:0 0 4px;padding-left:22px;line-height:1.5}
+  .in-passi li{margin-bottom:10px}
+  .in-ic{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--teal-soft);color:var(--teal-2);vertical-align:middle;font-size:1.1rem}
+  .in-nota{text-align:left}
+  .in-dopo{margin-top:12px;min-height:46px;color:var(--muted);font-weight:600;width:100%}
+  .in-fatto{color:var(--teal-2)} .in-fatto svg{font-size:2.4rem} .in-fatto b{display:block;font-size:1.3rem;margin:6px 0}
   .q-punti{font-style:normal;display:inline-block;margin:0 1px;position:relative;top:-.06em}
-  .quadrante.jp .q-ora{color:#ffc9a3;text-shadow:0 0 10px rgba(255,150,100,.5)}
+  .quadrante.dest .q-ora{color:#f8c22a;text-shadow:none}
   .q-giorno{margin-top:8px;color:var(--muted);font-size:.92rem;text-transform:capitalize}
   .tappe{display:flex;gap:6px;margin-top:18px}
   .tappe div{flex:1 1 0;min-width:0;border-radius:10px;padding:8px 9px;background:color-mix(in srgb,var(--c) 13%,var(--surface))}
@@ -88,11 +149,11 @@
   .tappe span{font-size:.78rem;color:var(--muted);white-space:nowrap}
 
   /* righe grandi (elenco) */
-  #nuova{position:fixed;left:12px;right:12px;bottom:calc(60px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;border-radius:18px;
+  #nuova{position:fixed;left:12px;right:12px;bottom:calc(86px + env(safe-area-inset-bottom));z-index:60;background:var(--ink);color:#fff;border-radius:18px;
     padding:12px 12px 12px 16px;display:flex;align-items:center;gap:12px;box-shadow:0 10px 28px rgba(0,0,0,.28)}
   #nuova span{flex:1;line-height:1.3} #nuova small{color:#b9c6d6}
   #nuova button{background:var(--teal);color:#fff;font-weight:700;border-radius:12px;padding:0 18px;min-height:46px}
-  .viaggio-volo{background:var(--surface);border:1px solid var(--line);border-radius:18px;margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
+  .viaggio-volo{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);margin-bottom:12px;box-shadow:var(--shadow);overflow:hidden}
   .vv-testa{display:flex;align-items:center;gap:14px;padding:14px 16px 10px}
   .vv-testa .ic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;font-size:1.4rem;color:var(--c);background:color-mix(in srgb,var(--c) 14%,#fff)}
   .viaggio-volo.ritorno .vv-testa svg{transform:scaleX(-1)}
@@ -104,10 +165,10 @@
   .tratta .nome{font-weight:600}
   .tratta .info{color:var(--muted);font-size:.92rem}
   .tratta .vai{color:var(--faint);font-size:1.2rem}
-  .riga{display:flex;align-items:center;gap:14px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  .riga{display:flex;align-items:center;gap:14px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);
     padding:14px 16px;margin-bottom:10px;box-shadow:var(--shadow);text-align:left;text-decoration:none;color:inherit}
-  .riga.oggi{border:2px solid var(--teal)}
-  .ic{flex:none;display:grid;place-items:center;width:52px;height:52px;border-radius:15px;font-size:1.45rem;
+  .riga.oggi{border-color:var(--teal);box-shadow:inset 4px 0 0 var(--teal)}
+  .ic{flex:none;display:grid;place-items:center;width:48px;height:48px;border-radius:12px;font-size:1.45rem;
     background:color-mix(in srgb,var(--c,var(--teal)) 14%,var(--surface));color:var(--c,var(--teal))}
   .ic.data{flex-direction:column;line-height:1}
   .ic.data b{font-family:var(--disp);font-size:1.3rem;font-weight:800}
@@ -124,7 +185,7 @@
   .prezzo{font-family:var(--disp);font-weight:800;font-size:1.15rem;white-space:nowrap;text-align:right}
 
   /* pulsanti */
-  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;white-space:nowrap;padding:10px 16px;border-radius:14px;font-size:1rem;font-weight:600;
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;white-space:nowrap;padding:10px 16px;border-radius:12px;font-size:1rem;font-weight:600;
     border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none}
   .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
   .btn.maps{background:var(--teal-soft);border-color:transparent;color:var(--teal-2)}
@@ -160,12 +221,14 @@
   .nota-pie{font-size:.88rem;color:var(--muted);line-height:1.5;margin:10px 2px 0}
 
   /* menu in basso */
-  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.96);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
+  .tabbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:rgba(255,255,255,.97);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
   .tabbar .wrap{display:flex;padding:0 4px}
-  .tabbar button{flex:1;display:flex;flex-direction:row;align-items:center;justify-content:center;gap:7px;height:48px;padding:0;font-size:.92rem;font-weight:600;color:var(--faint);text-align:center}
-  .tabbar button svg{font-size:1.3rem}
-  .tabbar button.on{color:var(--teal-2)}
+  .tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;height:60px;padding:0;font-size:.76rem;font-weight:600;color:var(--faint);text-align:center;position:relative}
+  .tabbar button svg{font-size:1.45rem}
+  .tabbar button.on{color:var(--ink)}
+  .tabbar button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 3px 3px;background:var(--teal)}
+  .tabbar button.on svg{stroke-width:2.3;color:var(--teal)}
   .tabbar button.on svg{stroke-width:2.3}
 
   /* scheda di dettaglio / modulo */
@@ -176,7 +239,7 @@
   @keyframes sale{from{transform:translateY(30px)}to{transform:none}}
   .foglio-h{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;gap:12px;padding:16px 0 12px;z-index:2}
   .foglio-h h2{font-family:var(--disp);font-weight:800;font-size:1.35rem;margin:0;flex:1;line-height:1.2}
-  .blocco{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:12px}
+  .blocco{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:12px}
   .blocco p{margin:0;line-height:1.55}
   .etichetta{font-size:.85rem;font-weight:600;color:var(--muted);margin-bottom:4px}
   .avviso{display:flex;gap:10px;align-items:flex-start;padding:14px;border-radius:16px;margin-bottom:12px;line-height:1.5;
@@ -219,7 +282,7 @@
 
 
   /* mappa a tutto schermo nella scheda Luoghi */
-  #mappa-box{position:fixed;left:0;right:0;top:0;bottom:calc(49px + env(safe-area-inset-bottom));z-index:15;background:#e9eef3;--chiuso:150px}
+  #mappa-box{position:fixed;left:0;right:0;top:0;bottom:calc(76px + env(safe-area-inset-bottom));z-index:15;background:#e9eef3;--chiuso:150px}
   #mappa .leaflet-bottom{bottom:calc(var(--chiuso) - 8px)}
   #mappa{position:absolute;inset:0}
   #mappa-filtri{position:absolute;top:calc(70px + env(safe-area-inset-top));left:10px;right:10px;z-index:500;padding:0}
@@ -232,9 +295,9 @@
   #mappa-aiuto span{flex:1} #mappa-aiuto button{color:#7fe3ea;font-weight:700;padding:8px}
   main.con-mappa{padding:0;min-height:0}
   /* elenco dei luoghi: pannello sopra la mappa, chiuso in basso, trascinato su arriva a metà schermo */
-  .cassetto{position:fixed;left:0;right:0;bottom:calc(49px + env(safe-area-inset-bottom));z-index:20;height:150px;background:var(--bg);
+  .cassetto{position:fixed;left:0;right:0;bottom:0;z-index:20;height:calc(150px + 76px + env(safe-area-inset-bottom));padding-bottom:calc(76px + env(safe-area-inset-bottom));background:var(--bg);
     border-radius:22px 22px 0 0;box-shadow:0 -6px 22px rgba(19,33,51,.16);display:flex;flex-direction:column;transition:height .28s cubic-bezier(.2,.8,.2,1);touch-action:none}
-  .cassetto.aperto{height:56vh}
+  .cassetto.aperto{height:calc(56vh + 76px)}
   .maniglia{display:block;width:100%;padding:10px 0 4px;background:none;border:0}
   .maniglia::before{content:"";display:block;width:46px;height:5px;border-radius:3px;background:#c3cfdc;margin:0 auto}
   .c-testa{padding:0 16px;touch-action:none}
@@ -260,9 +323,250 @@
   .segno.luogo .segno-in::after{background:#fff;border-color:var(--c)}
   .segno.luogo .segno-in svg{color:var(--c)}
 
+  /* ===== Play Store: ritocchi sopra le regole comuni ===== */
+  body{font-size:16px;letter-spacing:.01em}
+  .topbar{background:var(--bg);color:var(--ink);box-shadow:none}
+  .topbar .wrap{height:64px}
+  .topbar .iconbtn,.iconbtn{background:transparent;border:0;color:var(--muted);border-radius:50%;width:48px;height:48px}
+  .topbar.sopra-mappa{background:color-mix(in srgb,#fff 94%,transparent);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .dot{border-radius:12px;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+  .brand{font-weight:500;font-size:1.3rem;letter-spacing:0}
+  .titolo{font-weight:400;font-size:1.9rem;letter-spacing:0;margin:18px 0 4px}
+  .sottotitolo{color:var(--muted)}
+  .sec{font-weight:500;font-size:1.25rem;margin:28px 2px 12px}
+  .sec .agg{color:var(--teal-2);font-weight:500}
+  .eyebrow{font-family:var(--sans);font-size:.86rem;font-weight:500;letter-spacing:.01em;text-transform:none;color:var(--muted)}
+  .o-testa{margin:14px 2px 18px}
+  .o-grande{font-weight:400;font-size:2.2rem;letter-spacing:0;line-height:1.15}
+  .o-grande b{font-weight:500}
+  .hero,.carta-o,.rapida,.riga,.viaggio-volo,.blocco,.quadrante{background:var(--surface);border:0;border-radius:var(--r);box-shadow:none}
+  .riga.oggi{background:var(--teal-soft);box-shadow:none}
+  .riga .nome,.vv-testa .nome{font-weight:500}
+  .co-nome{font-weight:500;font-size:1.25rem}
+  .ic,.co-ic,.vv-testa .ic{border-radius:14px;background:#fff;color:var(--c,var(--teal))}
+  .r-ic{border-radius:12px;background:#fff}
+  .rapida b{font-weight:500}
+  .rapida{min-height:104px}
+  .linea,.linea li,.co-altro,.tratta{border-color:#dde3ea}
+  .l-ora{font-family:var(--sans);font-weight:500}
+  .linea li.ora-adesso .l-cosa{font-weight:500}
+  .co-altro{color:var(--teal-2);font-weight:500}
+  .btn{border-radius:999px;font-weight:500;min-height:48px;background:transparent;border:1px solid var(--faint);color:var(--teal-2)}
+  .btn.primary{background:var(--teal);border-color:var(--teal);color:#fff}
+  .btn.maps{background:var(--teal-soft);border-color:transparent;color:color-mix(in srgb,var(--teal) 55%,#000)}
+  .chips button{border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--muted);font-weight:500;padding:8px 14px;font-size:.92rem}
+  .chips button.on{background:var(--teal-soft);border-color:transparent;color:color-mix(in srgb,var(--teal) 50%,#000)}
+  .badge{font-weight:500;border-radius:8px}
+  .assistenza{background:var(--teal-soft);color:var(--ink);border-radius:var(--r)}
+  .assistenza>span:first-child{background:var(--teal);color:#fff}
+  .assistenza small{color:var(--muted)}
+  .quadrante{padding:12px 10px 12px}
+  .q-nome{font-family:var(--sans);font-size:.86rem;font-weight:500;text-transform:none;letter-spacing:0;color:var(--muted);margin-bottom:2px}
+  .q-schermo{background:transparent;box-shadow:none;padding:2px 0}
+  .q-ora{color:var(--ink);font-family:var(--disp);font-weight:400;font-size:clamp(2.2rem,11vw,2.8rem)}
+  .q-ora b{font-weight:400}
+  .quadrante.dest .q-ora{color:var(--teal)}
+  .q-giorno{margin-top:2px}
+  .tappe div{border-radius:12px}
+  .tappe b{font-weight:500}
+  /* barra delle schede: pillola scura galleggiante, la scheda attiva si allarga e mostra il nome */
+  .tabbar{left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;padding:0;border:0;border-radius:999px;
+    background:#1f1f1f;box-shadow:0 8px 24px rgba(0,0,0,.22),0 2px 6px rgba(0,0,0,.12);backdrop-filter:none;-webkit-backdrop-filter:none}
+  .tabbar .wrap{display:flex;gap:4px;padding:6px;max-width:none}
+  .tabbar button{flex:1 1 0;height:52px;min-width:0;flex-direction:row;gap:8px;border-radius:999px;color:#b8bcc2;font-size:.95rem;font-weight:500;
+    transition:flex-grow .25s ease,background .25s ease,color .2s}
+  .tabbar button svg{font-size:1.45rem;width:1em;height:1em;padding:0;background:none}
+  .tabbar button span{display:none;white-space:nowrap}
+  .tabbar button.on{background:var(--teal);color:#fff}
+  .tabbar button.on::before{display:none}
+  .tabbar button.on svg{background:none;color:#fff;stroke-width:2.2}
+  .foglio{background:#fff;border-radius:28px 28px 0 0}
+  .foglio-h{background:#fff}
+  .foglio-h h2{font-weight:400;font-size:1.5rem}
+  .maniglia::before{width:32px;height:4px;background:var(--faint);opacity:.5}
+  .cassetto{background:#fff;border-radius:28px 28px 0 0}
+  .c-titolo button.t{font-weight:500}
+  .ag-nome{font-weight:500}
+  .ag-emergenza{border-radius:16px}
+  #nuova button{border-radius:999px}
+  .segno-in{font-weight:500}
+  .meteo-cambio{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+  .tessera{display:flex;align-items:center;gap:10px;min-width:0;padding:10px 12px;border-radius:18px;background:var(--surface);text-align:left}
+  .ts-ic{flex:none;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--teal);font-size:1.3rem}
+  .ts-t{min-width:0;display:flex;flex-direction:column;line-height:1.2}
+  .ts-t small{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ts-t b{font-size:1.15rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ts-t span{font-size:.78rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ts-mm{font-style:normal;font-size:.8rem;color:var(--muted);font-weight:400}
+  .cm,.cc{padding:12px 14px}
+  .cm-ora,.cc-testa{display:flex;align-items:center;gap:12px}
+  .cm-t{font-size:1.6rem !important}
+  .cm-giorni{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .cm-giorni div{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 4px;border-radius:14px;background:#fff}
+  .cm-giorni small{font-size:.78rem;color:var(--muted);text-transform:capitalize}
+  .cm-giorni svg{font-size:1.3rem;color:var(--teal)}
+  .cm-giorni b{font-weight:500} .cm-giorni span{font-size:.8rem;color:var(--muted)}
+  .cc-conv{grid-template-columns:1fr auto 1fr !important;align-items:end;margin-top:10px}
+  .cc-conv input{font-size:1.3rem;padding:8px 10px}
+  .cc-freccia{width:44px;height:44px;margin-bottom:2px;border-radius:50%;background:var(--teal);color:#fff;font-size:1.3rem;display:grid;place-items:center;transition:transform .25s}
+  .cc-freccia:active{transform:rotate(180deg)}
+  .cc-mini{padding:8px 12px}
+  .cc-riga{display:flex;align-items:center;gap:6px;margin-top:4px}
+  .cc-riga input{width:64px;font-size:1rem;padding:5px 8px;border-radius:10px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .cc-riga span{font-size:.9rem;color:var(--muted)}
+  #cv-ris{font-size:1rem}
+  .emergenze{display:grid;gap:8px;margin-bottom:10px}
+  .emergenze .btn{justify-content:flex-start;color:var(--c-red);border-color:color-mix(in srgb,var(--c-red) 40%,transparent)}
+  .emergenze .btn span{flex:1;text-align:left;color:var(--ink)} .emergenze .btn b{font-weight:700}
+  body.tastiera .tabbar{display:none}
+  .au-ic{position:relative;overflow:hidden}
+  .au-ic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#fff;padding:6px;box-sizing:border-box;border-radius:inherit}
+  .scelta-app{display:grid;gap:6px}
+  .sa-riga{display:flex;align-items:center;gap:12px;width:100%;padding:8px 10px;border-radius:16px;background:var(--surface);text-align:left}
+  .sa-riga .au-ic{width:40px;height:40px;border-radius:12px;font-size:.95rem;margin:0;flex:none}
+  .sa-t{flex:1;min-width:0;display:flex;flex-direction:column} .sa-t b{font-weight:500} .sa-t small{color:var(--muted);font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .sa-spunta{width:28px;height:28px;border-radius:50%;border:2px solid var(--line);display:grid;place-items:center;color:transparent;flex:none}
+  .sa-riga.on .sa-spunta{background:var(--teal);border-color:var(--teal);color:#fff}
+  .sa-nuova{display:grid;gap:8px;margin-top:8px}
+  .sa-nuova input{font-size:1rem;padding:12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink)}
+  .app-utili{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .app-u{aspect-ratio:1;display:block;padding:0;border-radius:22%;background:transparent;overflow:hidden;position:relative;text-decoration:none}
+  .app-u .au-ic{width:100%;height:100%;border-radius:22%;margin:0;font-size:1.3rem;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+  .app-u .au-ic img{padding:12%}
+  .app-u .sos-ic{width:100%;height:100%;border-radius:22%;background:var(--c-red);color:#fff;font-weight:800;font-size:1.25rem;letter-spacing:.04em}
+  .app-piu{display:grid;place-items:center;border:2px dashed color-mix(in srgb,var(--teal) 45%,transparent);color:var(--teal);font-size:1.5rem}
+  .app-max{margin:0 0 10px;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--c-red) 10%,#fff);color:var(--c-red);font-size:.9rem}
+  .sos{position:fixed;left:14px;right:14px;bottom:calc(86px + env(safe-area-inset-bottom));max-width:480px;margin:0 auto;z-index:25;display:flex;align-items:center;gap:12px;
+    padding:10px 14px 10px 10px;border-radius:20px;background:#fff;color:var(--ink);text-align:left;box-shadow:0 4px 18px rgba(179,38,30,.18),inset 0 0 0 1.5px color-mix(in srgb,var(--c-red) 35%,transparent)}
+  .sos-ic{flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--c-red);color:#fff;font-weight:800;font-size:.82rem;letter-spacing:.04em}
+  .sos-t{flex:1;min-width:0;display:flex;flex-direction:column} .sos-t b{font-weight:600;color:var(--c-red)} .sos-t small{color:var(--muted);font-size:.82rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sos>svg{color:var(--c-red);font-size:1.2rem}
+  .em-grandi{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+  .em-g{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:18px 10px;border-radius:22px;background:var(--c-red);color:#fff;text-decoration:none;text-align:center}
+  .em-g b{font-size:2.4rem;font-weight:700;line-height:1;letter-spacing:.02em} .em-g span{font-size:.92rem;opacity:.95}
+  .em-righe{display:grid;gap:8px;margin-top:12px}
+  .em-r{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:var(--surface);color:var(--ink);text-decoration:none}
+  .em-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:#fff;color:var(--c-red);font-size:1.2rem;flex:none}
+  .em-t{flex:1;min-width:0;display:flex;flex-direction:column} .em-t b{font-weight:500} .em-t small{color:var(--muted);font-size:.85rem}
+  .em-r>svg{color:var(--faint)}
+  .ag-c{background:var(--surface);border-radius:var(--r);padding:12px 14px;margin-top:12px}
+  .ag-c-testa{display:flex;align-items:center;gap:12px}
+  .ag-c .ag-logo{max-height:44px;max-width:92px}
+  .ag-c .ag-nome{margin:0;font-size:1.1rem;font-weight:500} .ag-c .ag-slogan{margin:2px 0 0;font-size:.85rem}
+  .ag-az{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));gap:6px;margin-top:10px}
+  .ag-b{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:.78rem;color:var(--ink);text-decoration:none}
+  .ag-b span{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;background:var(--teal);color:#fff;font-size:1.25rem}
+  .ag-b.wa span{background:#25d366}
+  .ag-assist{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;padding:10px;border-radius:999px;background:var(--teal-soft);color:var(--ink);text-decoration:none;font-size:.9rem}
+  .sv-t{margin-top:14px}
+  .emergenza-btn{color:var(--c-red);border-color:color-mix(in srgb,var(--c-red) 45%,transparent)}
+  .au-ic{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:#fff;font-weight:700;font-size:1.05rem}
+  .app-u b{font-weight:500;font-size:.78rem;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap} .app-u small{font-size:.74rem;color:var(--muted);line-height:1.2}
+  .conv{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .conv label{display:flex;flex-direction:column;gap:6px;font-size:.9rem;color:var(--muted)}
+  .conv input{font-size:1.5rem;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--ink);width:100%;box-sizing:border-box}
+  .cv-rapidi{display:grid;gap:8px}
+  .segmenti{position:sticky;top:calc(67px + env(safe-area-inset-top));z-index:5;display:flex;gap:4px;padding:4px;margin:12px 0 14px;border-radius:999px;background:var(--surface-2)}
+  .segmenti button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:999px;font-weight:500;color:var(--muted)}
+  .segmenti button svg{font-size:1.25rem}
+  .segmenti button.on{background:var(--teal);color:#fff;box-shadow:0 2px 6px rgba(0,0,0,.12)}
+  .v-gruppo{margin-bottom:18px}
+  .v-titolo{display:flex;align-items:baseline;gap:8px;font-size:1.2rem;font-weight:500;margin:6px 4px 10px;color:color-mix(in srgb,var(--teal) 60%,var(--ink))}
+  .v-titolo svg{align-self:center;color:var(--teal)} .v-titolo svg.gira{transform:scaleX(-1)}
+  .v-titolo span{font-size:.92rem;color:var(--muted);font-weight:400}
+  .bp{display:block;width:100%;text-align:left;background:var(--surface);border-radius:var(--r);padding:14px 16px;margin-bottom:10px;position:relative}
+  .bp-riga{display:flex;justify-content:space-between;font-size:.88rem;color:var(--muted)}
+  .bp-num{font-weight:500;color:var(--ink)}
+  .bp-rotta{display:flex;align-items:center;gap:8px;margin-top:8px}
+  .bp-ap{flex:1;min-width:0;display:flex;flex-direction:column}
+  .bp-ap.dx{text-align:right}
+  .bp-ap b{font-size:2rem;font-weight:500;letter-spacing:.02em;line-height:1.05}
+  .bp-ap span{font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .bp-ap i{font-style:normal;font-size:1.3rem;font-weight:500;margin-top:4px;color:color-mix(in srgb,var(--teal) 70%,var(--ink));font-variant-numeric:tabular-nums}
+  .bp-ap i sup{font-size:.7rem;margin-left:2px}
+  .bp-mezzo{flex:0 0 88px;display:flex;flex-direction:column;align-items:center;gap:4px;color:var(--teal)}
+  .bp-linea{position:relative;width:100%;display:flex;justify-content:center;font-size:1.2rem}
+  .bp-linea::before{content:"";position:absolute;left:0;right:0;top:50%;border-top:2px dashed color-mix(in srgb,var(--teal) 40%,transparent)}
+  .bp-linea svg{position:relative;background:var(--surface);padding:0 4px;box-sizing:content-box}
+  .bp-mezzo small{font-size:.78rem;color:var(--muted);white-space:nowrap}
+  .v-agg{margin:6px 0 10px}
+  .h-carta{background:var(--surface);border-radius:var(--r);padding:16px;margin-bottom:12px}
+  .h-carta.ora{box-shadow:inset 0 0 0 2px var(--teal)}
+  .h-citta{display:flex;align-items:center;gap:8px;font-weight:500;color:var(--muted)}
+  .h-adesso{margin-left:auto;font-size:.8rem;font-weight:500;background:var(--teal);color:#fff;padding:3px 10px;border-radius:999px}
+  .h-nome{display:block;width:100%;text-align:left;margin-top:6px}
+  .h-nome b{display:block;font-size:1.25rem;font-weight:500;line-height:1.25}
+  .h-nome span{display:block;color:var(--muted);font-size:.92rem;margin-top:2px}
+  .h-date{margin-top:8px;font-size:.92rem}
+  .h-ok{color:var(--c-green);font-weight:500}
+  .h-vuoto{margin:6px 0 0;color:var(--muted)}
+  .topbar .iconbtn{width:42px;height:42px;margin-right:4px;border-radius:50%;border:0;background:var(--teal);color:#fff;
+    box-shadow:0 4px 12px color-mix(in srgb,var(--teal) 35%,transparent)}
+  .topbar .iconbtn svg{font-size:1.3rem}
+  .topbar .wrap{display:grid;grid-template-columns:1fr auto 1fr;gap:10px}
+  .topbar .wrap>:first-child{justify-self:start}
+  .topbar .wrap>.iconbtn{justify-self:end}
+  .topbar #pill{display:none}
+  .t-centro{flex:none;min-width:0;max-width:56vw;display:flex;justify-content:center}
+  .t-logo{height:44px;max-width:120px;object-fit:contain;flex:none}
+  .t-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%;padding:8px 14px;border-radius:999px;background:var(--teal);color:#fff;
+    font-family:var(--sans);font-size:1rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .t-badge b{font-weight:700}
+  .home{padding-top:4px}
+  .btn.wa{background:#25d366;border-color:#25d366;color:#fff}
+  /* Home: tutto in una schermata */
+  .home .o-testa{padding:16px 18px;margin:10px 0 0;border-radius:22px}
+  .home .o-grande{font-size:1.85rem}
+  .home .o-sotto{margin-top:2px}
+  .home .orologi{margin-top:10px;gap:8px}
+  .home .quadrante{padding:8px 8px 8px;border-radius:18px}
+  .home .q-ora{font-size:clamp(1.8rem,9vw,2.2rem)}
+  .home .q-giorno{display:none}
+  .home .carta-o{margin-top:10px}
+  .home .co-testa{padding:12px 14px}
+  .home .co-ic{width:42px;height:42px;font-size:1.25rem}
+  .home .co-nome{font-size:1.12rem}
+  .home .co-azioni{padding:0 14px 12px}
+  .home .co-azioni .btn{min-height:44px;padding:8px 12px}
+  .home .linea{padding:0 14px 4px}
+  .home .linea li{padding:8px 0}
+  .home .co-altro{padding:10px 14px}
+  .home .co-libero{padding:0 14px 10px}
+  .home .l-cosa{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .home .co-info{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  @media (max-height:720px){
+    .home .o-testa{padding:12px 16px} .home .o-grande{font-size:1.55rem} .home .o-logo{max-height:32px}
+    .home .q-ora{font-size:1.7rem} .home .q-nome{font-size:.8rem}
+    .home .co-testa{padding:10px 12px} .home .co-ic{width:38px;height:38px}
+    .home .quadrante{display:flex;align-items:center;justify-content:space-between;padding:6px 12px}
+    .home .q-nome{margin:0} .home .q-schermo{padding:0} .home .q-ora{font-size:1.5rem}
+    .home .co-altro{display:none} .home .co-testa .eyebrow{display:none}
+    .home .co-azioni .btn{min-height:42px}
+  }
+  .riga .mini{border-radius:50%;border:0;background:#fff}
+
+  /* colori dell'agenzia in primo piano */
+  .topbar{border-bottom:3px solid var(--teal)}
+  .o-testa{margin:14px 0 6px;padding:22px 20px;border-radius:24px;background:var(--teal);color:#fff;position:relative;overflow:hidden}
+  .o-testa::after{content:"";position:absolute;right:-40px;top:-40px;width:160px;height:160px;border-radius:50%;background:rgba(255,255,255,.12)}
+  .o-testa .eyebrow,.o-testa .o-sotto{color:rgba(255,255,255,.88)}
+  .o-testa .o-grande b{color:#fff;font-weight:700}
+  .o-logo{position:absolute;right:16px;top:16px;max-height:40px;max-width:96px;object-fit:contain;background:#fff;border-radius:10px;padding:4px 6px;z-index:1}
+  .tabbar{background:color-mix(in srgb,var(--teal) 28%,#151515)}
+  .tabbar button{color:color-mix(in srgb,var(--teal) 25%,#e6e6e6)}
+  .tabbar button.on{background:#fff;color:color-mix(in srgb,var(--teal) 75%,#000)}
+  .tabbar button.on svg{color:inherit}
+  .tabbar button.centro{flex:0 0 62px;height:62px;margin:-16px 4px -4px;border-radius:50%;background:var(--teal);color:#fff;
+    box-shadow:0 0 0 5px color-mix(in srgb,var(--teal) 28%,#151515),0 6px 16px rgba(0,0,0,.25)}
+  .tabbar button.centro svg{font-size:1.6rem;color:#fff}
+  .tabbar button.centro.on{background:#fff;color:var(--teal)}
+  .tabbar button.centro.on svg{color:var(--teal)}
+  .sec{color:color-mix(in srgb,var(--teal) 60%,var(--ink))}
+  .titolo{color:color-mix(in srgb,var(--teal) 45%,var(--ink))}
+
 
   /* animazione d'apertura: il tramonto dell'icona prende vita (circa 3,3 s, si salta con un tocco) */
-  #alba{position:fixed;inset:0;z-index:100;background:#070a24;cursor:pointer;animation:a-via .6s ease 2.9s forwards}
+  #alba{position:fixed;inset:0;z-index:100;background:#070a24;cursor:pointer;animation:a-via .6s ease 3.6s forwards}
   #alba svg{width:100%;height:100%;display:block;stroke:none}
   #alba svg.a-ramo-svg{position:absolute;top:calc(env(safe-area-inset-top) - 6px);left:0;width:62vw;max-width:340px;height:auto;overflow:visible}
   #alba .a-tramonto{opacity:0;animation:a-appare 1.8s ease-in-out .1s forwards}
@@ -273,6 +577,15 @@
   #alba .a-nuvole{opacity:0;animation:a-nuvole 2.4s ease .8s forwards}
   #alba .a-ramo{transform-box:fill-box;transform-origin:0 0;animation:a-ondeggia 2.6s ease-in-out infinite alternate}
   #alba .a-petalo{opacity:0;transform:translate(var(--x),-40px) scale(var(--s));animation:a-cade var(--t) linear var(--d) forwards}
+  .blocco.agenzia .ag-testa{display:flex;align-items:center;gap:14px}
+  .ag-logo{max-height:56px;max-width:120px;object-fit:contain;border-radius:10px;background:#fff}
+  .ag-nome{font-family:var(--disp);font-weight:800;font-size:1.2rem}
+  .ag-slogan{color:var(--muted);margin-top:2px}
+  .ag-consulente{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+  .ag-emergenza{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border-radius:14px;background:var(--teal-soft);color:var(--teal-2);text-decoration:none}
+  .ag-emergenza span:first-child{font-size:1.4rem;display:grid}
+  .ag-dove{color:var(--muted);font-size:.92rem;margin-top:12px}
+  #alba .a-logo{display:block;margin:0 auto 14px;max-height:72px;max-width:180px;background:#fff;border-radius:16px;padding:8px 12px;box-shadow:0 6px 20px rgba(0,0,0,.25)}
   #alba .a-titolo{position:absolute;left:0;right:0;top:24%;text-align:center;color:#fff;opacity:0;transform:translateY(12px);
     animation:a-titolo .9s ease 1.3s forwards;text-shadow:0 2px 18px rgba(20,10,60,.45)}
   #alba .a-titolo b{display:block;font-family:var(--disp);font-weight:800;font-size:2.4rem;letter-spacing:-.01em}
@@ -287,8 +600,11 @@
     10%{opacity:.95}100%{opacity:.85;transform:translate(calc(var(--x) + var(--g)),1000px) rotate(540deg) scale(var(--s))}}
   @keyframes a-titolo{to{opacity:1;transform:none}}
   @keyframes a-via{to{opacity:0;visibility:hidden}}
+  #alba.attesa{animation:none}
+  #alba.attesa *{animation-play-state:paused !important}
   @media (prefers-reduced-motion:reduce){ #alba{display:none} }
 </style>
+
 </head>
 <body>
 <!-- Animazione d'apertura: il tramonto dell'icona prende vita. Si salta con un tocco. -->
@@ -417,7 +733,8 @@
   <use href="#a-fiore" transform="translate(10 112) scale(.9) rotate(-30)"/>
 
 </g></svg>
-  <div class="a-titolo"><b>Giappone 2027</b><span>Osaka · Kyoto · Hakone · Tokyo</span></div>
+
+  <div class="a-titolo"><b>Giappone 2027</b><span>Il nostro viaggio</span></div>
 </div>
 <div id="app"></div>
 <div id="mappa-box" hidden>
@@ -427,30 +744,54 @@
   <button id="mappa-piu" data-a="nuovoPunto" aria-label="Aggiungi un luogo"></button>
 </div>
 
-<!-- Dati del viaggio cifrati (AES-GCM). Si leggono solo con il codice del viaggio.
-     Si rigenerano con: node strumenti/costruisci.mjs -->
+<!-- Marchio dell'agenzia e identità dell'app: pubblici, scritti dal generatore Itinera. -->
+<script id="marchio" type="application/json">{"app":{"id":"giappone-2027","nome":"Giappone 2027","chiaviVecchie":"g27"},"stile":{"id":"classico","accento":"#0f8f9a"},"agenzia":{},"consulente":null,"cloud":null,"predefiniti":{"viaggio":{"paese":"Giappone","fuso":"Asia/Tokyo","bandiera":"jp","centro":[[35.4,137.3],6],"filtroTutto":"Tutto il Giappone"},"tappe":{"osaka":{"lat":34.675,"lon":135.502,"zoom":13},"nara":{"lat":34.685,"lon":135.832,"zoom":14},"kyoto":{"lat":35.006,"lon":135.765,"zoom":13},"hakone":{"lat":35.23,"lon":139.06,"zoom":12},"tokyo":{"lat":35.69,"lon":139.76,"zoom":12}}}}</script>
+<!-- Dati del viaggio cifrati (AES-GCM): si leggono solo con il codice del cliente. Scritti dal generatore. -->
 <script id="seme" type="application/json">{"v":1,"it":310000,"salt":"vf9OrjDVzZWK6jVKakp4CQ==","iv":"StAZ68FoKHTC5Uqe","ct":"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"}</script>
 
 <script>
 'use strict';
 /* ====================================================================
-   Giappone 2027 — app di viaggio condivisa.
+   Itinera — app di viaggio del cliente, generata per ogni viaggio
+   dal generatore Itinera (generatore/genera.mjs) a partire da questo modello.
    Pagina unica, nessuna dipendenza. I dati del viaggio sono cifrati nel
    file (blocco "seme") e nel cloud (Supabase, stessa tabella di CHO):
    senza il codice del viaggio nessuno li può leggere.
    ==================================================================== */
-const VERSIONE = '2.13.2';
-const CFG_KEY = 'g27-config', DATI_KEY = 'g27-dati', SEME_KEY = 'g27-seme';
+const VERSIONE = '3.8.202701010926';  // scritta dal generatore: cambia a ogni nuova generazione e fa comparire l'avviso Aggiorna
+const MARCHIO = (() => { try{ return JSON.parse(document.getElementById('marchio').textContent); }catch(e){ return { app:{ id:'itinera', nome:'Il tuo viaggio' }, agenzia:{} }; } })();
+const APP_ID = MARCHIO.app.id;  // più app possono stare sullo stesso dominio: tutte le chiavi locali portano il suo id
+const AGENZIA = MARCHIO.agenzia || {};
+// il colore dell'agenzia diventa l'accento dell'app (pulsanti, conto alla rovescia, selezioni)
+// (alcuni stili dell'app hanno un accento proprio, che prevale)
+const ACCENTO = (MARCHIO.stile && MARCHIO.stile.accento) || AGENZIA.colore || '';
+if(/^#[0-9a-f]{6}$/i.test(ACCENTO)){
+  const r = document.documentElement.style;
+  r.setProperty('--teal', ACCENTO);
+  r.setProperty('--teal-2', `color-mix(in srgb, ${ACCENTO} 78%, #000)`);
+  r.setProperty('--teal-soft', `color-mix(in srgb, ${ACCENTO} 15%, #fff)`);
+}
+const CFG_KEY = APP_ID + '-config', DATI_KEY = APP_ID + '-dati', SEME_KEY = APP_ID + '-seme';
+// app che esisteva già con altre chiavi (es. l'app di famiglia "g27-…"): la prima volta si portano dati e impostazioni
+if(MARCHIO.app.chiaviVecchie){ try{ for(const s of ['config', 'dati', 'seme']){ const v = localStorage.getItem(MARCHIO.app.chiaviVecchie + '-' + s), n = APP_ID + '-' + s; if(v != null && localStorage.getItem(n) == null) localStorage.setItem(n, v); } }catch(e){} }
 const COLL = ['viaggiatori','tappe','giorni','alloggi','voli','luoghi','todo','budget','spese','info'];
 const SEME = (() => { try{ return JSON.parse(document.getElementById('seme').textContent); }catch(e){ return {}; } })();
 
 function leggiJSON(k){ try{ return JSON.parse(localStorage.getItem(k)); }catch(e){ return null; } }
 function scriviJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } }
 let cfg = leggiJSON(CFG_KEY) || {};
+// nelle app delle agenzie il cloud è già impostato dal generatore: il viaggio si allinea da solo con lo Studio dell'agenzia
+if(MARCHIO.cloud && MARCHIO.cloud.url && !cfg.url){ cfg.url = MARCHIO.cloud.url; cfg.key = MARCHIO.cloud.key; cfg.tabella = MARCHIO.cloud.tabella; }
 let D = leggiJSON(DATI_KEY);
-let S = { animProssimo:true, altre:{}, sel:null, tab:'programma', aperto:null, sheet:null, citta:'tutte', cat:'tutti', soloPref:false,
+let S = { animProssimo:true, altre:{}, sel:null, tab:'oggi', aperto:null, sheet:null, citta:'tutte', cat:'tutti', soloPref:false,
   sync:{ stato:'', ora:null, errore:'' }, erroreBlocco:'', attesa:false, esitoImp:'' };
 function salvaCfg(){ scriviJSON(CFG_KEY, cfg); }
+// campi che i dati di un viaggio più vecchio non hanno (paese, fuso, coordinate delle città…): si aggiungono solo in memoria
+function predefiniti(){
+  const p = MARCHIO.predefiniti; if(!p || !D) return;
+  if(p.viaggio && D.viaggio) for(const k in p.viaggio) if(D.viaggio[k] == null || D.viaggio[k] === '') D.viaggio[k] = p.viaggio[k];
+  if(p.tappe) for(const t of (D.tappe || [])){ const q = p.tappe[t.id]; if(q) for(const k in q) if(t[k] == null || t[k] === '') t[k] = q[k]; }
+}
 function salvaLocale(){ if(!scriviJSON(DATI_KEY, D)) alert('Memoria del telefono piena: non riesco a salvare.'); }
 
 /* ---------- utilità ---------- */
@@ -536,7 +877,7 @@ async function syncOra(manuale){
   inSync = true; S.sync = { ...S.sync, stato:'corso' }; aggiornaPill();
   const base = cfg.url.trim().replace(/\/+$/, '') + '/rest/v1/' + (cfg.tabella || 'cho_sync');
   try{
-    const id = await sha256hex('giappone-2027|' + normCodice(cfg.codice));
+    const id = await sha256hex(APP_ID + '|' + normCodice(cfg.codice));
     const h = { apikey:cfg.key, Authorization:'Bearer ' + cfg.key };
     const r = await fetch(base + '?select=dati&codice=eq.' + id, { headers:h, cache:'no-store' });
     if(!r.ok) throw new Error('lettura non riuscita (' + r.status + ') ' + (await r.text()).slice(0, 140));
@@ -584,7 +925,32 @@ function leggiInvito(){
     if(p.get('t')) cfg.tabella = p.get('t');
     salvaCfg();
   }
-  history.replaceState(null, '', location.pathname + location.search);
+  // nel browser il link resta com'è, perché chi aggiunge l'app alla schermata Home se lo porti dietro
+  if(INSTALLATA) history.replaceState(null, '', location.pathname + location.search);
+}
+
+/* ---------- installazione: dal browser si invita ad aggiungere l'app alla schermata Home ---------- */
+const INSTALLATA = matchMedia('(display-mode: standalone)').matches || matchMedia('(display-mode: fullscreen)').matches || navigator.standalone === true;
+const IOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const SAFARI_IOS = IOS && !/CriOS|FxiOS|EdgiOS|OPiOS|GSA|FBAN|FBAV|Instagram|Line\/|WhatsApp/i.test(navigator.userAgent);
+const NO_INSTALLA = APP_ID + '-installa-no';
+let promptInstalla = null;
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); promptInstalla = e; if(document.getElementById('installa')) mostraInstalla(); });
+window.addEventListener('appinstalled', () => { const el = document.getElementById('installa'); if(el) el.querySelector('.in-corpo').innerHTML = `<div class="in-fatto">${ic('ok')}<b>Fatto!</b><p>Ora apri il viaggio dall'icona sulla schermata Home: si apre a tutto schermo, come un'app.</p></div>`; });
+const icoCondividi = '<svg viewBox="0 0 24 24"><path d="M12 15V3M8 7l4-4 4 4"/><path d="M5 11v9h14v-9"/></svg>';
+function mostraInstalla(forza){
+  if(INSTALLATA) return;
+  let no = false; try{ no = localStorage.getItem(NO_INSTALLA) === '1'; }catch(e){}
+  if(no && !forza) return;
+  let el = document.getElementById('installa');
+  if(!el){ el = document.createElement('div'); el.id = 'installa'; document.body.appendChild(el); }
+  const passi = promptInstalla ? `<button class="btn primary in-grande" data-a="installaApp">${ic('ok')} Installa l'app</button>`
+    : SAFARI_IOS ? `<ol class="in-passi"><li>Tocca <span class="in-ic">${icoCondividi}</span> <b>Condividi</b> nella barra in basso.</li><li>Scorri e scegli <b>Aggiungi alla schermata Home</b>.</li><li>Tocca <b>Aggiungi</b>, poi apri il viaggio dalla sua icona.</li></ol>`
+    : IOS ? `<p class="in-nota">Per installarla serve <b>Safari</b>: copia il link e aprilo in Safari, poi segui i passaggi.</p><button class="btn primary in-grande" data-a="copiaLinkInstalla">${ic('link')} Copia il link</button>`
+    : `<ol class="in-passi"><li>Apri il menu del browser <b>⋮</b> in alto a destra.</li><li>Scegli <b>Installa app</b> oppure <b>Aggiungi a schermata Home</b>.</li><li>Apri il viaggio dalla sua icona.</li></ol>`;
+  el.innerHTML = `<div class="in-carta"><img class="in-icona" src="icona-192.png" alt="">
+    <h2>${esc(MARCHIO.app.nome)}</h2><div class="in-corpo"><p>Installa l'app sul telefono: si apre a tutto schermo, come un'app vera, e funziona anche senza rete.</p>${passi}</div>
+    <button class="in-dopo" data-a="installaDopo">Continua nel browser</button></div>`;
 }
 function linkInvito(){
   const p = new URLSearchParams({ c:cfg.codice });
@@ -595,6 +961,10 @@ function linkInvito(){
 /* =========================== VISTE =========================== */
 /* Icone a linea, stesso tratto delle app O&M. */
 const ICO = {
+  servizi:'<rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><rect x="13.5" y="13.5" width="7" height="7" rx="3.5"/>',
+  sole:'<circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/>',
+  pioggia:'<path d="M7 15a4.5 4.5 0 1 1 1-8.9A6 6 0 0 1 19.5 9 3.5 3.5 0 0 1 18 15.8"/><path d="M9 17.5l-1 2.5M13 17.5l-1 2.5M17 17.5l-1 2.5"/>',
+  neve:'<path d="M7 14a4.5 4.5 0 1 1 1-8.9A6 6 0 0 1 19.5 8 3.5 3.5 0 0 1 18 14.8"/><path d="M9 18h.01M13 18h.01M17 18h.01M11 21h.01M15 21h.01"/>',
   casa:'<path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/>',
   cal:'<rect x="3" y="4" width="18" height="17" rx="2.5"/><path d="M3 9h18M8 2v4M16 2v4"/>',
   pin:'<path d="M12 21s-7-6-7-11a7 7 0 0 1 14 0c0 5-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
@@ -628,13 +998,16 @@ const ICO = {
   persone:'<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M15.5 14.2c3 .2 5.5 2.6 5.5 5.8"/>',
   info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/>',
   occhio:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
+  telefono:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
   treno:'<rect x="5" y="3" width="14" height="14" rx="3"/><path d="M5 11h14M9 21l-2 0M15 21h2M8 17l-2 4M16 17l2 4"/><path d="M9 14h.01M15 14h.01"/>'
 };
 const ic = (n, cls) => `<svg viewBox="0 0 24 24"${cls ? ` class="${cls}"` : ''}>${ICO[n] || ''}</svg>`;
 
+// Home al centro della pillola, come pulsante tondo; l'Agenzia ha la sua scheda quando c'è
 const TABS = [
-  ['programma','casa','Home'], ['luoghi','pin','Map'], ['viaggio','aereo','Voli e hotel']
+  ['programma','cal','Programma'], ['luoghi','pin','Mappa'], ['oggi','casa','Home','centro'], ['viaggio','aereo','Viaggio'], ['agenzia','servizi','Servizi']
 ];
+const schede = () => TABS;
 const sezione = (titolo, azione) => `<div class="sec">${titolo}${azione || ''}</div>`;
 const piu = (a, k, t) => `<button class="agg" data-a="${a}"${k ? ` data-k="${k}"` : ''}>${ic('piu')}${t}</button>`;
 const ext = (url, cls, contenuto) => `<a class="btn ${cls}" href="${esc(url)}" target="_blank" rel="noopener">${contenuto}</a>`;
@@ -656,29 +1029,36 @@ function pillHTML(){
 }
 
 function render(){
+  predefiniti();
   S.renderInSospeso = false;
-  S.anim = S.animProssimo; S.animProssimo = false;
+  S.anim = S.animProssimo; S.animProssimo = false; S.scorri = S.scorriProssimo; S.scorriProssimo = null;
   const app = document.getElementById('app');
   if(!cfg.codice || !D){ app.innerHTML = vistaBlocco(); return; }
-  const corpo = ({ programma:vistaProgramma, luoghi:vistaLuoghi, viaggio:vistaViaggio }[S.tab] || vistaProgramma)();
+  const corpo = ({ oggi:vistaOggi, programma:vistaProgramma, luoghi:vistaLuoghi, viaggio:vistaViaggio, agenzia:vistaAgenzia }[S.tab] || vistaOggi)();
   app.innerHTML = `
     <header class="topbar ${S.tab === 'luoghi' ? 'sopra-mappa' : ''}"><div class="wrap">
-      <span class="dot"></span><div class="brand">${esc((D.viaggio && D.viaggio.titolo) || 'Giappone 2027')}</div>
+      ${testataHome()}
       <span id="pill">${pillHTML()}</span>
       <button class="iconbtn" data-a="impostazioni" aria-label="Impostazioni">${ic('gear')}</button>
     </div></header>
-    <main class="wrap ${S.anim ? 'anim' : ''} ${S.tab === 'luoghi' ? 'con-mappa' : ''}">${corpo}</main>
-    <nav class="tabbar"><div class="wrap">${TABS.map(([k, i, n]) =>
-      `<button class="${S.tab === k ? 'on' : ''}" data-a="tab" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div></nav>
+    <main class="wrap ${S.anim ? 'anim' : ''} ${S.scorri ? 'scorri-' + S.scorri : ''} ${S.tab === 'luoghi' ? 'con-mappa' : ''} ${S.tab === 'oggi' ? 'home' : ''}">${corpo}</main>
+    <nav class="tabbar"><div class="wrap">${schede().map(([k, i, n, c]) =>
+      `<button class="${S.tab === k ? 'on' : ''} ${c || ''}" data-a="tab" data-v="${k}" aria-label="${n}">${ic(i)}${c ? '' : `<span>${n}</span>`}</button>`).join('')}</div></nav>
     ${S.sheet ? vistaFoglio() : ''}`;
   aggiornaMappa();
 }
 /* ---------- mappa (Leaflet + OpenStreetMap/CARTO) ---------- */
-const CENTRI = { tutte:[[35.4, 137.3], 6], osaka:[[34.675, 135.502], 13], nara:[[34.685, 135.832], 14], kyoto:[[35.006, 135.765], 13], hakone:[[35.23, 139.06], 12],
-  tokyo:[[35.69, 139.76], 12] };
+/* centri della mappa: dalle tappe del viaggio (lat, lon, zoom) e da viaggio.centro per la vista d'insieme */
+let CENTRI = { tutte:[[41.9, 12.5], 4] };
+function aggiornaCentri(){
+  const c = { tutte: (D && D.viaggio && D.viaggio.centro) || CENTRI.tutte };
+  for(const t of vis('tappe')) if(isFinite(t.lat) && isFinite(t.lon) && t.lat !== '' && t.lat != null) c[t.id] = [[+t.lat, +t.lon], +t.zoom || 12];
+  CENTRI = c;
+}
 let MAPPA = null, STRATO = null, ULTIMA_CITTA = null;
 function creaMappa(){
   if(!window.L) return false;
+  aggiornaCentri();
   MAPPA = L.map('mappa', { zoomControl:false, attributionControl:true, tap:true }).setView(CENTRI.tutte[0], CENTRI.tutte[1]);
   // Sfondo chiaro Esri (gratuito, senza chiave): base grigio chiaro + nomi in inglese, senza svincoli né cartelli.
   // Se non risponde passa alla mappa stradale Esri, poi a OpenStreetMap.
@@ -713,7 +1093,7 @@ function creaMappa(){
   return true;
 }
 function tappaVicina(lat, lon){
-  let best = 'tokyo', d = 1e9;
+  let best = (vis('tappe')[0] || {}).id || '', d = 1e9;
   for(const [k, [[a, b]]] of Object.entries(CENTRI)){ if(k === 'tutte') continue; const x = (a - lat) ** 2 + (b - lon) ** 2; if(x < d){ d = x; best = k; } }
   return best;
 }
@@ -768,12 +1148,13 @@ function aggiornaMappa(){
   // filtri per città
   const citta = ['tutte', ...tappeNotte().map(t => t.id)];
   document.getElementById('mappa-filtri').innerHTML = citta.map(c =>
-    `<button class="${S.citta === c ? 'on' : ''}" data-a="citta" data-v="${c}">${c === 'tutte' ? 'Tutto il Giappone' : esc(tappa(c).citta)}</button>`).join('');
+    `<button class="${S.citta === c ? 'on' : ''}" data-a="citta" data-v="${c}">${c === 'tutte' ? esc(D.viaggio.filtroTutto || 'Tutto il viaggio') : esc(tappa(c).citta)}</button>`).join('');
   document.getElementById('mappa-piu').innerHTML = ic('piu');
   document.getElementById('mappa-aiuto').hidden = !S.puntoNuovo;
   document.getElementById('mappa-aiuto-t').textContent = S.sposta ? 'Tocca sulla mappa la nuova posizione' : 'Tocca sulla mappa il punto del nuovo luogo';
   document.getElementById('mappa-piu').hidden = !!S.puntoNuovo;
   const { hotel, luoghi } = disegnaSegni();
+  aggiornaCentri();
   if(ULTIMA_CITTA !== S.citta){
     ULTIMA_CITTA = S.citta;
     const punti = [...hotel, ...luoghi].filter(r => S.citta === 'tutte' || r.tappa === S.citta).map(r => [r.lat, r.lon]);
@@ -785,7 +1166,7 @@ function aggiornaMappa(){
 function vistaBlocco(){
   return `<div class="accesso wrap"><div class="scheda">
     <span class="dot"></span>
-    <div class="titolo" style="margin-top:0">Giappone 2027</div>
+    <div class="titolo" style="margin-top:0">${esc(MARCHIO.app.nome)}</div>
     <p class="sottotitolo">Scrivi il codice del viaggio che ti hanno mandato.</p>
     <label class="campo"><input id="codice-in" autocomplete="off" autocapitalize="characters" placeholder="XXXX-XXXX-XXXX-XXXX" value="${esc(cfg.codice || '')}"></label>
     <button class="btn primary full" data-a="sblocca">${S.attesa ? 'Apro…' : 'Entra'}</button>
@@ -809,51 +1190,253 @@ function bottoneCuore(k, rec){
   return `<button class="cuore ${haCuore(rec) ? 'on' : ''}" data-a="pref" data-k="${k}" data-id="${rec.id}" aria-label="Preferito">${ic('cuore')}${n || ''}</button>`;
 }
 
-/* ---------- orologi Italia / Giappone: due display digitali affiancati ---------- */
-const FUSI = [['it', 'Italia', 'Europe/Rome'], ['jp', 'Giappone', 'Asia/Tokyo']];
+/* ---------- orologi casa / destinazione: due display digitali affiancati ---------- */
+/* casa e destinazione: la destinazione viene dai dati (viaggio.paese, viaggio.fuso, viaggio.bandiera) */
+const FUSI_CASA = ['it', 'Italia', 'Europe/Rome'];
+const fusi = () => { const v = (D && D.viaggio) || {}; return v.fuso && v.fuso !== FUSI_CASA[2] ? [FUSI_CASA, ['dest ' + (v.bandiera || ''), v.paese || 'Destinazione', v.fuso]] : [FUSI_CASA]; };
 function oraIn(tz){
   const d = new Date(), p = {};
   for(const x of new Intl.DateTimeFormat('it-IT', { hour:'2-digit', minute:'2-digit', second:'2-digit', hourCycle:'h23', timeZone:tz }).formatToParts(d)) p[x.type] = x.value;
   return { h:p.hour, m:p.minute, s:p.second,
     giorno: d.toLocaleDateString('it-IT', { weekday:'long', day:'numeric', month:'short', timeZone:tz }) };
 }
+// angoli delle lancette per gli stili con l'orologio analogico
+const lancette = o => `--h:${(+o.h % 12) * 30 + +o.m / 2}deg;--m:${+o.m * 6}deg`;
 function orologiHTML(){
-  return `<div class="orologi">${FUSI.map(([k, nome, tz]) => { const o = oraIn(tz);
+  return `<div class="orologi">${fusi().map(([k, nome, tz]) => { const o = oraIn(tz);
     return `<div class="quadrante ${k}"><div class="q-nome">${nome}</div>
-      <div class="q-schermo"><span class="q-ora"><b id="oh-${k}">${o.h}</b><i class="q-punti">:</i><b id="om-${k}">${o.m}</b></span></div>
-      <div class="q-giorno" id="giorno-${k}">${o.giorno}</div></div>`; }).join('')}</div>`;
+      <div class="q-schermo"><span class="q-analogico" id="oa-${k.split(' ')[0]}" style="${lancette(o)}"><i class="q-lan h"></i><i class="q-lan m"></i></span><span class="q-ora"><b id="oh-${k.split(' ')[0]}">${o.h}</b><i class="q-punti">:</i><b id="om-${k.split(' ')[0]}">${o.m}</b></span></div>
+      <div class="q-giorno" id="giorno-${k.split(' ')[0]}">${o.giorno}</div></div>`; }).join('')}</div>`;
 }
 function aggiornaOrologi(){
-  for(const [k, , tz] of FUSI){
-    const h = document.getElementById('oh-' + k);
+  for(const [k, , tz] of fusi()){
+    const id = k.split(' ')[0], h = document.getElementById('oh-' + id);
     if(!h) return;
     const o = oraIn(tz);
-    h.textContent = o.h; document.getElementById('om-' + k).textContent = o.m;
-    document.getElementById('giorno-' + k).textContent = o.giorno;
+    h.textContent = o.h; document.getElementById('om-' + id).textContent = o.m;
+    document.getElementById('oa-' + id)?.setAttribute('style', lancette(o));
+    document.getElementById('giorno-' + id).textContent = o.giorno;
   }
 }
 setInterval(aggiornaOrologi, 5000);
 
-/* ---------- programma ---------- */
-function vistaProgramma(){
+/* ---------- Oggi: la schermata d'apertura, pensata per il telefono in viaggio ---------- */
+// cosa serve adesso: prima della partenza il volo; durante il viaggio il programma di oggi, l'hotel della notte
+// e cosa c'è domani; sempre a un tocco mappa, voli e hotel, agenzia e assistenza
+const oraLocale = () => { const tz = (D.viaggio || {}).fuso; const o = tz ? oraIn(tz) : null; const d = new Date();
+  return o ? (+o.h) * 60 + (+o.m) : d.getHours() * 60 + d.getMinutes(); };
+const minuti = s => { const m = String(s || '').match(/(\d{1,2})[:.](\d{2})/); return m ? (+m[1]) * 60 + (+m[2]) : null; };
+function saluto(){ const h = new Date().getHours(); return h < 5 ? 'Buonanotte' : h < 13 ? 'Buongiorno' : h < 18 ? 'Buon pomeriggio' : 'Buonasera'; }
+function navigaA(h, citta){ return h.lat && h.lon ? `https://www.google.com/maps/dir/?api=1&destination=${h.lat},${h.lon}` : maps(h.indirizzo || (h.nome + ' ' + (citta || ''))); }
+function schedaHotel(h, titolo){
+  const t = tappa(h.tappa), sito = linkOk(h.link);
+  return `<div class="carta-o" style="--c:var(--teal)"><div class="co-testa"><span class="co-ic">${ic('letto')}</span>
+      <div><div class="eyebrow">${titolo}</div><div class="co-nome">${esc(h.nome)}</div>${h.indirizzo ? `<div class="co-info">${esc(h.indirizzo)}</div>` : `<div class="co-info">${esc(t.citta)}</div>`}</div></div>
+    <div class="co-azioni">${ext(navigaA(h, t.citta), 'primary', ic('mappa') + 'Portami lì')}${sito ? ext(sito, '', ic('link') + 'Sito') : ''}<button class="btn" data-a="dett" data-k="alloggi" data-id="${h.id}">${ic('info')}Dettagli</button></div></div>`;
+}
+function schedaGiornoOggi(g, titolo, conOra){
+  const t = tappa(g.tappa), voci = g.voci || [], adesso = oraLocale();
+  const prossima = conOra ? voci.findIndex(x => minuti(x.ora) != null && minuti(x.ora) >= adesso - 20) : -1;
+  return `<div class="carta-o" style="--c:${esc(t.colore)}"><button class="co-testa" data-a="apriGiorno" data-id="${g.id}"><span class="co-ic">${ic('cal')}</span>
+      <div style="flex:1;min-width:0"><div class="eyebrow">${titolo}</div><div class="co-nome">${esc(g.titolo || 'Giornata libera')}</div><div class="co-info">${esc(t.citta)}</div></div><span class="vai">${ic('chev-r')}</span></button>
+    ${voci.length ? (() => { const i = prossima >= 0 ? prossima : (conOra && minuti(voci[voci.length - 1].ora) != null && minuti(voci[voci.length - 1].ora) < adesso ? voci.length - 1 : 0), x = voci[i];
+      return `<ol class="linea"><li class="ora-adesso"><span class="l-ora">${esc(x.ora || '')}</span><span class="l-cosa">${esc(x.t)}</span></li></ol>
+      ${voci.length > 1 ? `<button class="co-altro" data-a="apriGiorno" data-id="${g.id}">Tutto il programma di oggi · ${voci.length} passaggi</button>` : ''}`; })()
+      : `<p class="co-libero">Giornata libera: scegli cosa vedere sulla mappa.</p><div class="co-azioni"><button class="btn primary" data-a="mappaCitta" data-v="${esc(g.tappa)}">${ic('pin')}Luoghi a ${esc(t.citta)}</button></div>`}</div>`;
+}
+function vistaOggi(){
   const v = D.viaggio || {}, oggi = oggiISO();
   const giorni = vis('giorni').sort((a, b) => a.data.localeCompare(b.data));
   const prima = oggi < v.partenza, dopo = oggi > v.ritorno;
-  let grande, sotto;
-  if(prima){ const n = giorniTra(oggi, v.partenza); grande = `Mancano <b>${n}</b> ${n === 1 ? 'giorno' : 'giorni'}`;
-    sotto = `Si parte ${fmtD(v.partenza, { weekday:'long', day:'numeric', month:'long' })}`; }
-  else if(!dopo){ const i = giorni.findIndex(g => g.data === oggi); grande = `Giorno <b>${i + 1}</b> di ${giorni.length}`;
-    sotto = fmtD(oggi, { weekday:'long', day:'numeric', month:'long' }); }
-  else{ grande = 'Bentornati!'; sotto = `${giorni.length} giorni in Giappone`; }
-  const tappe = tappeNotte().map(t => { const n = giorniTra(t.dal, t.al);
-    return `<div style="--n:${n};--c:${esc(t.colore)}"><b>${esc(t.citta)}</b><span>${n} ${n === 1 ? 'notte' : 'notti'}</span></div>`; }).join('');
-  const gOggi = giorni.find(g => g.data === oggi);
-  return `<div class="titolo">Il viaggio</div>
-    <div class="hero"><div class="grande">${grande}</div><div class="sotto">${sotto}</div>${orologiHTML()}<div class="tappe">${tappe}</div></div>
-    ${gOggi ? sezione('Oggi') + rigaGiorno(gOggi, giorni.indexOf(gOggi), oggi) : ''}
-    ${sezione('Giorno per giorno', piu('nuovoGiorno', '', 'Aggiungi'))}
-    ${giorni.map((g, i) => rigaGiorno(g, i, oggi)).join('')}
-    <p class="nota-pie" style="text-align:center;margin-top:18px">Versione ${VERSIONE}</p>`;
+  const domaniISO = new Date(Date.parse(oggi + 'T12:00:00') + 864e5).toISOString().slice(0, 10);
+  const notte = tappaDellaNotte(oggi), hotel = notte && alloggioDiTappa(notte.id);
+  const gOggi = giorni.find(g => g.data === oggi), gDomani = giorni.find(g => g.data === domaniISO);
+  const totale = giorniTra(v.partenza, v.ritorno) + 1;
+  // prima di partire: il volo d'andata in evidenza
+  const andata = vis('voli').filter(x => x.tipo === 'andata').sort(ordineTratte)[0];
+  const ora = s => s ? s.slice(11, 16) : '';
+  const voloAndata = prima && andata ? `<button class="carta-o" style="--c:var(--teal)" data-a="dett" data-k="voli" data-id="${andata.id}"><div class="co-testa"><span class="co-ic">${ic('aereo')}</span>
+      <div style="flex:1;min-width:0"><div class="eyebrow">Volo d'andata · ${fmtD(andata.data, { day:'numeric', month:'short' })}</div><div class="co-nome">${esc(corto(andata.origine))} → ${esc(corto(andata.destinazione))}</div>
+      <div class="co-info">${esc([andata.numero, ora(andata.partenza) && 'parte alle ' + ora(andata.partenza), durataVolo(andata)].filter(Boolean).join(' · '))}</div></div><span class="vai">${ic('chev-r')}</span></div></button>` : '';
+  const tel = n => String(n || '').replace(/[^+\d]/g, '');
+  const rapide = [
+    ['mappaCitta', 'pin', 'Mappa', notte ? notte.citta : 'Luoghi', notte ? notte.id : 'tutte', 'var(--teal)'],
+    ['tab', 'aereo', 'Voli e hotel', 'Biglietti e alloggi', 'viaggio', 'var(--teal)'],
+    ['tab', 'cal', 'Programma', `${giorni.length} giorni`, 'programma', 'var(--teal)'],
+    ...(AGENZIA.nome ? [['agenzia', 'telefono', 'Agenzia', AGENZIA.nome, '', 'var(--teal)']] : [])
+  ];
+  return `    ${!dopo ? orologiHTML() : ''}
+    ${voloAndata}
+    ${!dopo ? (() => { const tm = prima ? tappeNotte()[0] : (notte || tappeNotte()[tappeNotte().length - 1]), grande = prima;
+      return grande ? cartaMeteo(tm, prima) + cartaCambio() : `<div class="meteo-cambio">${tesseraMeteo(tm, prima)}${tesseraCambio()}</div>`; })() : ''}
+    ${gOggi ? schedaGiornoOggi(gOggi, 'Oggi', true) : ''}
+    ${!prima && !dopo && hotel ? schedaHotel(hotel, 'Stanotte dormi qui') : ''}
+    `;
+}
+/* ---------- meteo (Open-Meteo, gratuito e senza chiave) e cambio (open.er-api.com): in Home, con copia in memoria ---------- */
+const METEO_KEY = APP_ID + '-meteo', CAMBIO_KEY = APP_ID + '-cambio';
+// quale moneta mettere per prima nel convertitore: la scelta resta sul telefono
+try{ S.cvInv = localStorage.getItem(CAMBIO_KEY + '-ordine') === 'valuta'; }catch(e){}
+// un tocco sulla casella seleziona tutto l'importo, così si scrive subito quello nuovo
+document.addEventListener('focusin', e => {
+  if(e.target.id !== 'cv-eur' && e.target.id !== 'cv-val') return;
+  const el = e.target; el.select(); setTimeout(() => { try{ el.setSelectionRange(0, el.value.length); }catch(x){ el.select(); } }, 0);
+  document.body.classList.add('tastiera'); setTimeout(tieniInVista, 350);
+});
+document.addEventListener('focusout', e => {
+  if(e.target.id !== 'cv-eur' && e.target.id !== 'cv-val') return;
+  setTimeout(() => { const a = document.activeElement; if(a && (a.id === 'cv-eur' || a.id === 'cv-val')) return;
+    document.body.classList.remove('tastiera'); document.body.style.paddingBottom = ''; window.scrollTo({ top:0, behavior:'smooth' }); }, 80);
+});
+// con la tastiera aperta il convertitore sale sopra la tastiera, così si vede cosa si scrive
+function tieniInVista(){
+  const a = document.activeElement; if(!a || (a.id !== 'cv-eur' && a.id !== 'cv-val')) return;
+  const vv = window.visualViewport, alto = vv ? vv.height : innerHeight, tast = Math.max(0, innerHeight - alto);
+  document.body.style.paddingBottom = (tast + 40) + 'px';
+  const carta = a.closest('.carta-o, .tessera') || a, r = carta.getBoundingClientRect();
+  const dove = (vv ? vv.offsetTop : 0) + alto - 12;
+  if(r.bottom > dove) window.scrollBy({ top:r.bottom - dove, behavior:'smooth' });
+}
+if(window.visualViewport) visualViewport.addEventListener('resize', () => { if(document.body.classList.contains('tastiera')) tieniInVista(); });
+const METEO = { 0:['Sereno','sole'], 1:['Poco nuvoloso','sole'], 2:['Parz. nuvoloso','nuvola'], 3:['Nuvoloso','nuvola'], 45:['Nebbia','nuvola'], 48:['Nebbia','nuvola'],
+  51:['Pioviggine','pioggia'], 53:['Pioviggine','pioggia'], 55:['Pioviggine','pioggia'], 61:['Pioggia','pioggia'], 63:['Pioggia','pioggia'], 65:['Pioggia forte','pioggia'],
+  66:['Pioggia gelata','pioggia'], 67:['Pioggia gelata','pioggia'], 71:['Neve','neve'], 73:['Neve','neve'], 75:['Neve forte','neve'], 77:['Neve','neve'],
+  80:['Rovesci','pioggia'], 81:['Rovesci','pioggia'], 82:['Rovesci forti','pioggia'], 85:['Neve','neve'], 86:['Neve','neve'], 95:['Temporale','pioggia'], 96:['Temporale','pioggia'], 99:['Temporale','pioggia'] };
+const VALUTE = [[/giappon/i,'JPY','¥'], [/island/i,'ISK','kr'], [/stati uniti|usa|america/i,'USD','$'], [/regno unito|inghilterra|scozia|londra/i,'GBP','£'], [/svizzer/i,'CHF','CHF'],
+  [/thailand/i,'THB','฿'], [/cina/i,'CNY','¥'], [/corea/i,'KRW','₩'], [/canad/i,'CAD','$'], [/australi/i,'AUD','$'], [/nuova zelanda/i,'NZD','$'], [/messico/i,'MXN','$'],
+  [/brasil/i,'BRL','R$'], [/argentin/i,'ARS','$'], [/egitto/i,'EGP','E£'], [/marocco/i,'MAD','DH'], [/turchia/i,'TRY','₺'], [/emirati|dubai/i,'AED','AED'],
+  [/india/i,'INR','₹'], [/indonesia|bali/i,'IDR','Rp'], [/vietnam/i,'VND','₫'], [/singapore/i,'SGD','$'], [/norveg/i,'NOK','kr'], [/svezia/i,'SEK','kr'],
+  [/danimarc/i,'DKK','kr'], [/sudafrica/i,'ZAR','R'], [/maldive/i,'MVR','Rf'], [/mauritius/i,'MUR','₨'], [/kenya/i,'KES','KSh'], [/tanzania|zanzibar/i,'TZS','TSh'],
+  [/per[uù]/i,'PEN','S/'], [/cuba/i,'CUP','$'], [/polonia/i,'PLN','zł'], [/repubblica ceca|praga/i,'CZK','Kč'], [/ungheria|budapest/i,'HUF','Ft'], [/giordania/i,'JOD','JD'], [/israele/i,'ILS','₪']];
+function valutaViaggio(){ const v = D.viaggio || {}; if(v.valuta) return [v.valuta, v.simboloValuta || v.valuta]; const m = VALUTE.find(([r]) => r.test(v.paese || '')); return m ? [m[1], m[2]] : null; }
+function tesseraMeteo(t, prima){
+  if(!t || t.lat == null) return '';
+  const m = leggiJSON(METEO_KEY), ok = m && m.tappa === t.id && Date.now() - m.ora < 30 * 60e3;
+  if(!ok) caricaMeteo(t);
+  const d = m && m.tappa === t.id ? m : null, w = d && (METEO[d.codice] || ['', 'nuvola']);
+  return `<div class="tessera"><span class="ts-ic">${ic(w ? w[1] : 'nuvola')}</span><div class="ts-t"><small>${prima ? 'Adesso a ' : 'Oggi a '}${esc(t.citta)}</small>
+    ${d ? `<b>${Math.round(d.temp)}°${d.max != null ? `<i class="ts-mm"> ${Math.round(d.min)}°/${Math.round(d.max)}°</i>` : ''}</b><span>${esc(w[0])}</span>` : '<b>—</b><span>Meteo in arrivo</span>'}</div></div>`;
+}
+/* versioni grandi per la Home quando c'è spazio: meteo con i prossimi giorni, cambio con il convertitore già pronto */
+function cartaMeteo(t, prima){
+  if(!t || t.lat == null) return '';
+  const m = leggiJSON(METEO_KEY), ok = m && m.tappa === t.id && Date.now() - m.ora < 30 * 60e3 && m.giorni;
+  if(!ok) caricaMeteo(t);
+  const d = m && m.tappa === t.id ? m : null, w = d && (METEO[d.codice] || ['', 'nuvola']);
+  const giorni = (d && d.giorni || []).slice(1, 4);
+  return `<div class="carta-o cm"><div class="cm-ora"><span class="ts-ic">${ic(w ? w[1] : 'nuvola')}</span>
+      <div class="ts-t"><small>${prima ? 'Adesso a ' : 'Oggi a '}${esc(t.citta)}</small>${d ? `<b class="cm-t">${Math.round(d.temp)}°<i class="ts-mm"> ${Math.round(d.min)}°/${Math.round(d.max)}°</i></b><span>${esc(w[0])}</span>` : '<b>—</b><span>Meteo in arrivo</span>'}</div></div>
+    ${giorni.length ? `<div class="cm-giorni">${giorni.map(x => { const ww = METEO[x.codice] || ['', 'nuvola'];
+      return `<div><small>${new Date(x.g + 'T12:00:00').toLocaleDateString('it-IT', { weekday:'short' })}</small>${ic(ww[1])}<b>${Math.round(x.max)}°</b><span>${Math.round(x.min)}°</span></div>`; }).join('')}</div>` : ''}</div>`;
+}
+function cartaCambio(){
+  const val = valutaViaggio(); if(!val) return '';
+  const c = leggiJSON(CAMBIO_KEY), ok = c && c.valuta === val[0] && Date.now() - c.ora < 12 * 3600e3;
+  if(!ok) caricaCambio(val[0]);
+  const x = c && c.valuta === val[0] ? c.tasso : null;
+  if(!x) return `<div class="carta-o cc"><div class="cc-testa"><span class="ts-ic">${ic('wallet')}</span><div class="ts-t"><small>Cambio</small><b>€ → ${esc(val[0])}</b><span>Cambio in arrivo</span></div></div></div>`;
+  const eur = S.cv ? S.cv.eur : 10, v = S.cv ? S.cv.val : Math.round(10 * x * 100) / 100;
+  return `<div class="carta-o cc"><div class="cc-testa"><span class="ts-ic">${ic('wallet')}</span><div class="ts-t"><small>Cambio</small><b>1 € = ${fmtCambio(x)} ${esc(val[1])}</b></div></div>
+    ${(() => { const e = `<label>€<input id="cv-eur" type="text" inputmode="decimal" autocomplete="off" value="${eur}"></label>`, y = `<label>${esc(val[1])}<input id="cv-val" type="text" inputmode="decimal" autocomplete="off" value="${v}"></label>`;
+      return `<div class="conv cc-conv">${S.cvInv ? y : e}<button class="cc-freccia" data-a="cvInverti" aria-label="Inverti">⇄</button>${S.cvInv ? e : y}</div>`; })()}</div>`;
+}
+let meteoInCorso = false;
+async function caricaMeteo(t){
+  if(meteoInCorso || !navigator.onLine) return; meteoInCorso = true;
+  try{
+    const r = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${t.lat}&longitude=${t.lon}&current=temperature_2m,weather_code&daily=temperature_2m_max,temperature_2m_min,weather_code&timezone=auto&forecast_days=4`)).json();
+    localStorage.setItem(METEO_KEY, JSON.stringify({ tappa:t.id, ora:Date.now(), temp:r.current.temperature_2m, codice:r.current.weather_code, max:r.daily?.temperature_2m_max?.[0], min:r.daily?.temperature_2m_min?.[0],
+      giorni:(r.daily?.time || []).map((g, i) => ({ g, max:r.daily.temperature_2m_max[i], min:r.daily.temperature_2m_min[i], codice:r.daily.weather_code?.[i] })) }));
+    if(S.tab === 'oggi' && !S.sheet) render();
+  }catch(e){} finally{ meteoInCorso = false; }
+}
+function tesseraCambio(){
+  const val = valutaViaggio(); if(!val) return '';
+  const c = leggiJSON(CAMBIO_KEY), ok = c && c.valuta === val[0] && Date.now() - c.ora < 12 * 3600e3;
+  if(!ok) caricaCambio(val[0]);
+  const x = c && c.valuta === val[0] ? c.tasso : null;
+  if(!x) return `<div class="tessera"><span class="ts-ic">${ic('wallet')}</span><div class="ts-t"><small>Cambio</small><b>€ → ${esc(val[0])}</b><span>Cambio in arrivo</span></div></div>`;
+  const eur = S.cv ? S.cv.eur : 10;
+  return `<div class="tessera cc-mini"><div class="ts-t"><small>Cambio · 1 € = ${fmtCambio(x)} ${esc(val[1])}</small>
+    <label class="cc-riga"><input id="cv-eur" type="text" inputmode="decimal" autocomplete="off" value="${eur}"><span>€ =</span></label><b id="cv-ris">${fmtCambio((parseFloat(eur) || 0) * x)} ${esc(val[1])}</b></div></div>`;
+}
+const fmtCambio = x => x >= 100 ? Math.round(x).toLocaleString('it-IT') : x.toLocaleString('it-IT', { maximumFractionDigits: x >= 10 ? 1 : 3 });
+let cambioInCorso = false;
+async function caricaCambio(cod){
+  if(cambioInCorso || !navigator.onLine) return; cambioInCorso = true;
+  try{
+    const r = await (await fetch('https://open.er-api.com/v6/latest/EUR')).json();
+    if(r.rates && r.rates[cod]){ localStorage.setItem(CAMBIO_KEY, JSON.stringify({ valuta:cod, tasso:r.rates[cod], ora:Date.now() })); if(S.tab === 'oggi' && !S.sheet) render(); }
+  }catch(e){} finally{ cambioInCorso = false; }
+}
+function foglioCambio(){
+  const val = valutaViaggio(), c = leggiJSON(CAMBIO_KEY), x = c && c.tasso;
+  if(!val || !x) return testaFoglio('Cambio') + '<p class="sottotitolo">Il cambio arriva appena c\u2019è connessione.</p>';
+  return `${testaFoglio('Cambio')}
+    <p class="sottotitolo" style="margin-top:-6px">1 € = ${fmtCambio(x)} ${esc(val[1])} · aggiornato ${new Date(c.ora).toLocaleString('it-IT', { day:'numeric', month:'short', hour:'2-digit', minute:'2-digit' })}</p>
+    <div class="blocco conv"><label>Euro<input id="cv-eur" type="text" inputmode="decimal" autocomplete="off" value="10"></label>
+      <label>${esc(val[0])}<input id="cv-val" type="text" inputmode="decimal" autocomplete="off" value="${Math.round(10 * x)}"></label></div>
+    <div class="cv-rapidi">${[1000, 5000, 10000].map(n => `<button class="btn" data-a="cvRapido" data-v="${n}">${n.toLocaleString('it-IT')} ${esc(val[1])} = ${(n / x).toLocaleString('it-IT', { maximumFractionDigits: 2 })} €</button>`).join('')}</div>`;
+}
+document.addEventListener('input', e => {
+  if(e.target.id !== 'cv-eur' && e.target.id !== 'cv-val') return;
+  const c = leggiJSON(CAMBIO_KEY); if(!c) return;
+  const v = parseFloat(String(e.target.value).replace(',', '.')) || 0;
+  const val = document.getElementById('cv-val'), eur = document.getElementById('cv-eur'), ris = document.getElementById('cv-ris');
+  if(ris){ const vv = valutaViaggio(); ris.textContent = fmtCambio(v * c.tasso) + ' ' + (vv ? vv[1] : ''); S.cv = { eur:eur.value, val:Math.round(v * c.tasso * 100) / 100 }; return; }
+  if(e.target.id === 'cv-eur') val.value = Math.round(v * c.tasso * 100) / 100;
+  else eur.value = Math.round(v / c.tasso * 100) / 100;
+  S.cv = { eur:eur.value, val:val.value };
+});
+/* in Home la barra in alto mostra il logo dell'agenzia e un badge: quanti giorni mancano, o a che giorno del viaggio siamo */
+function testataHome(){
+  const v = D.viaggio || {}, oggi = oggiISO(), totale = giorniTra(v.partenza, v.ritorno) + 1, notte = tappaDellaNotte(oggi);
+  let b;
+  const NOMI = { programma:'Programma', luoghi:'Mappa', viaggio:'Voli e hotel', agenzia:'Servizi' };
+  if(NOMI[S.tab]) b = NOMI[S.tab];
+  else if(oggi < v.partenza){ const n = giorniTra(oggi, v.partenza); b = n === 0 ? 'Si parte <b>oggi</b>' : n === 1 ? 'Si parte <b>domani</b>' : `Mancano <b>${n}</b> giorni`; }
+  else if(oggi <= v.ritorno) b = `Giorno <b>${giorniTra(v.partenza, oggi) + 1}</b> di ${totale}${notte ? ' · ' + esc(notte.citta) : ''}`;
+  else b = 'Bentornati!';
+  return `${AGENZIA.logo ? `<img class="t-logo" src="${esc(AGENZIA.logo)}" alt="${esc(AGENZIA.nome || '')}">` : '<span class="dot"></span>'}
+    <div class="brand t-centro"><span class="t-badge">${b}</span></div>`;
+}
+/* ---------- programma: tutti i giorni ---------- */
+function vistaProgramma(){
+  const oggi = oggiISO();
+  const giorni = vis('giorni').sort((a, b) => a.data.localeCompare(b.data));
+  // giorni raggruppati per città, nell'ordine del viaggio
+  const gruppi = [];
+  for(const g of giorni){ const ult = gruppi[gruppi.length - 1]; if(ult && ult.tappa === g.tappa) ult.giorni.push(g); else gruppi.push({ tappa:g.tappa, giorni:[g] }); }
+  return `<p class="sottotitolo" style="margin-top:16px">${giorni.length} giorni · tocca un giorno per orari e mappa.</p>
+    ${gruppi.map(gr => sezione(`<span class="pallino" style="--c:${esc(tappa(gr.tappa).colore)}"></span>${esc(tappa(gr.tappa).citta || 'Altro')}`) + gr.giorni.map(g => rigaGiorno(g, giorni.indexOf(g), oggi)).join('')).join('')}
+    <div style="margin-top:14px">${piu('nuovoGiorno', '', 'Aggiungi un giorno')}</div>`;
+}
+/* la tua agenzia: sempre a portata di tocco, durante e dopo il viaggio */
+function schedaAgenzia(){
+  const a = AGENZIA; if(!a.nome) return '';
+  const tel = n => String(n || '').replace(/[^+\d]/g, '');
+  const wa = n => { if(linkOk(n)) return linkOk(n); let d = String(n || '').replace(/\D/g, ''); if(/^3\d{8,9}$/.test(d)) d = '39' + d; return d ? 'https://wa.me/' + d : ''; };
+  const c = MARCHIO.consulente || {};
+  const social = [['instagram', 'Instagram'], ['facebook', 'Facebook']].filter(([k]) => linkOk(a[k]));
+  return `<div class="blocco agenzia">
+      <div class="ag-testa">${a.logo ? `<img class="ag-logo" src="${esc(a.logo)}" alt="${esc(a.nome)}">` : ''}
+        <div><p class="ag-nome">${esc(a.nome)}</p>${a.slogan ? `<p class="ag-slogan">${esc(a.slogan)}</p>` : ''}</div></div>
+      ${c.nome ? `<div class="ag-consulente"><p class="etichetta">Il tuo consulente</p><p><b>${esc(c.nome)}</b>${c.ruolo ? ' · ' + esc(c.ruolo) : ''}</p>
+        <div class="bottoni">
+          ${tel(c.telefono) ? `<a class="btn maps" href="tel:${esc(tel(c.telefono))}">${ic('telefono')}Chiama</a>` : ''}
+          ${wa(c.whatsapp || c.telefono) ? `<a class="btn" href="${esc(wa(c.whatsapp || c.telefono))}" target="_blank" rel="noopener">${ic('invia')}WhatsApp</a>` : ''}
+          ${c.email ? `<a class="btn full2" href="mailto:${esc(c.email)}">${ic('link')}${esc(c.email)}</a>` : ''}
+        </div></div>` : ''}
+      ${tel(a.emergenza) ? `<a class="ag-emergenza" href="tel:${esc(tel(a.emergenza))}"><span>${ic('telefono')}</span><span><b>Assistenza in viaggio${a.emergenzaOrari ? ' · ' + esc(a.emergenzaOrari) : ''}</b><br>${esc(a.emergenza)}</span></a>` : ''}
+      <div class="bottoni">
+        ${tel(a.telefono) ? `<a class="btn ${c.nome ? '' : 'primary'}" href="tel:${esc(tel(a.telefono))}">${ic('telefono')}Chiama</a>` : ''}
+        ${wa(a.whatsapp || (/^\s*(\+39\s*)?3\d/.test(a.telefono || '') ? a.telefono : '')) ? `<a class="btn ${c.nome ? '' : 'wa'}" href="${esc(wa(a.whatsapp || a.telefono))}" target="_blank" rel="noopener">${ic('invia')}WhatsApp</a>` : ''}
+        ${a.email ? `<a class="btn ${tel(a.telefono) && wa(a.whatsapp) ? 'full2' : ''}" href="mailto:${esc(a.email)}">${ic('link')}Scrivi una email</a>` : ''}
+        ${linkOk(a.sito) ? `<a class="btn full2" href="${esc(a.sito)}" target="_blank" rel="noopener">${ic('link')}Sito dell'agenzia</a>` : ''}
+        ${social.map(([k, t]) => `<a class="btn" href="${esc(a[k])}" target="_blank" rel="noopener">${ic('link')}${t}</a>`).join('')}
+      </div>
+      ${a.indirizzo || a.orari ? `<p class="ag-dove">${esc([a.indirizzo, a.orari].filter(Boolean).join(' · '))}</p>` : ''}
+    </div>`;
 }
 function rigaGiorno(g, i, oggi){
   const t = tappa(g.tappa), dd = new Date(g.data + 'T12:00:00');
@@ -898,22 +1481,189 @@ function vistaLuoghi(){
 /* Si mostrano solo gli hotel scelti o prenotati (o aggiunti dall'app, senza stato): le alternative restano nei dati come 'proposta' ma non si vedono.
    Lo stato non si cambia dall'app: si aggiorna nel blocco cifrato. */
 const hotelScelti = () => vis('alloggi').filter(h => h.stato !== 'proposta');
-function vistaViaggio(){
-  const voli = vis('voli').sort((a, b) => (a.data || '').localeCompare(b.data || ''));
-  const hotel = tappeNotte().map(t => {
-    const n = giorniTra(t.dal, t.al), scelti = hotelScelti().filter(h => h.tappa === t.id).sort((a, b) => a.nome.localeCompare(b.nome));
-    return sezione(`${esc(t.citta)} <span style="font-family:var(--sans);font-weight:500;font-size:.92rem;color:var(--muted)">${fmtD(t.dal, { day:'numeric', month:'short' })} → ${fmtD(t.al, { day:'numeric', month:'short' })} · ${n} ${n === 1 ? 'notte' : 'notti'}</span>`) +
-      (scelti.map(rigaAlloggio).join('') || '<div class="vuoto">Hotel non ancora scelto.</div>');
-  }).join('');
-  return `<div class="titolo">Voli e hotel</div><p class="sottotitolo">Tocca un hotel per aprire il suo sito. La freccia a destra apre i dettagli.</p>
-    ${sezione('Voli', piu('nuovo', 'voli', 'Aggiungi'))}
-    ${gruppiVoli(voli) || '<div class="vuoto">Nessun volo inserito.</div>'}
-    ${sezione('Hotel', piu('nuovo', 'alloggi', 'Aggiungi'))}
-    ${hotel}
-    ${sezione('Info utili', piu('nuovo', 'info', 'Aggiungi'))}
-    ${vis('info').map(x => `<button class="riga" style="--c:var(--c-cyan)" data-a="dett" data-k="info" data-id="${x.id}">
-      <div class="ic">${ic('info')}</div><div class="testo"><div class="nome">${esc(x.titolo)}</div></div><span class="vai">${ic('chev-r')}</span></button>`).join('')}`;
+/* Il viaggio: tre sezioni a schede (Voli, Hotel, Info); si apre su quella che serve adesso */
+function sezViaggioDefault(){
+  const v = D.viaggio || {}, oggi = oggiISO();
+  if(vis('voli').some(x => x.data === oggi)) return 'voli';
+  return oggi >= v.partenza && oggi < v.ritorno ? 'hotel' : 'voli';
 }
+const iataDi = s => (String(s || '').match(/\(([A-Z]{3})\)/) || [])[1] || '';
+const oraDi = s => s ? s.slice(11, 16) : '';
+function cartaTratta(v, n, tot){
+  const giorno = v.arrivo && v.partenza && v.arrivo.slice(0, 10) > v.partenza.slice(0, 10) ? '<sup>+1</sup>' : '';
+  return `<button class="bp" data-a="dett" data-k="voli" data-id="${v.id}">
+    <div class="bp-riga"><span class="bp-info">${tot > 1 ? `Tratta ${n} · ` : ''}${fmtD(v.data, { weekday:'short', day:'numeric', month:'short' })}</span><span class="bp-num">${esc(v.numero || '')}</span></div>
+    <div class="bp-rotta">
+      <div class="bp-ap"><b>${esc(iataDi(v.origine) || corto(v.origine).slice(0, 3).toUpperCase())}</b><span>${esc(corto(v.origine))}</span><i>${oraDi(v.partenza) || '--:--'}</i></div>
+      <div class="bp-mezzo"><span class="bp-linea">${ic('aereo')}</span><small>${esc(durataVolo(v) || '')}</small></div>
+      <div class="bp-ap dx"><b>${esc(iataDi(v.destinazione) || corto(v.destinazione).slice(0, 3).toUpperCase())}</b><span>${esc(corto(v.destinazione))}</span><i>${oraDi(v.arrivo) || '--:--'}${giorno}</i></div>
+    </div></button>`;
+}
+function vistaViaggio(){
+  const sez = S.viaggioSez || sezViaggioDefault();
+  const voli = vis('voli');
+  let corpo = '';
+  if(sez === 'voli'){
+    for(const [tipo, nome] of [['andata', 'Andata'], ['ritorno', 'Ritorno'], ['interno', 'Voli interni']]){
+      const tr = voli.filter(v => (v.tipo || 'interno') === tipo).sort(tipo === 'interno' ? (a, b) => (a.data || '').localeCompare(b.data || '') : ordineTratte);
+      if(!tr.length) continue;
+      const primo = tr[0], ultimo = tr[tr.length - 1];
+      const totale = tipo !== 'interno' && tr.length > 1 ? durataTra(primo.partenza, fusoDi(primo.origine), ultimo.arrivo, fusoDi(ultimo.destinazione)) : '';
+      corpo += `<div class="v-gruppo"><div class="v-titolo">${ic('aereo', tipo === 'ritorno' ? 'gira' : '')}${nome}<span>${fmtD(primo.data, { day:'numeric', month:'long' })}${tipo !== 'interno' && tr.length > 1 ? ` · ${tr.length - 1} scalo${totale ? ' · ' + totale : ''}` : ''}</span></div>
+        ${tr.map((v, i) => cartaTratta(v, i + 1, tipo === 'interno' ? 1 : tr.length)).join('')}</div>`;
+    }
+    corpo = corpo || '<div class="vuoto">Nessun volo inserito.</div>';
+    corpo += `<div class="v-agg">${piu('nuovo', 'voli', 'Aggiungi un volo')}</div>`;
+  }else if(sez === 'hotel'){
+    const oggi = oggiISO();
+    corpo = tappeNotte().map(t => {
+      const n = giorniTra(t.dal, t.al), h = alloggioDiTappa(t.id), ora = t.dal <= oggi && oggi < t.al;
+      const date = `${fmtD(t.dal, { weekday:'short', day:'numeric', month:'short' })} → ${fmtD(t.al, { weekday:'short', day:'numeric', month:'short' })} · ${n} ${n === 1 ? 'notte' : 'notti'}`;
+      if(!h) return `<div class="h-carta" style="--c:${esc(t.colore)}"><div class="h-citta"><span class="pallino"></span>${esc(t.citta)}</div><div class="h-date">${date}</div><p class="h-vuoto">Hotel non ancora scelto.</p></div>`;
+      const sito = linkOk(h.link);
+      return `<div class="h-carta ${ora ? 'ora' : ''}" style="--c:${esc(t.colore)}">
+        <div class="h-citta"><span class="pallino"></span>${esc(t.citta)}${ora ? '<span class="h-adesso">Stanotte</span>' : ''}</div>
+        <button class="h-nome" data-a="dett" data-k="alloggi" data-id="${h.id}"><b>${esc(h.nome)}</b>${h.indirizzo ? `<span>${esc(h.indirizzo)}</span>` : ''}</button>
+        <div class="h-date">${date}${h.stato === 'prenotato' ? ' · <b class="h-ok">Prenotato</b>' : ''}</div>
+        <div class="co-azioni" style="padding:12px 0 0">${ext(navigaA(h, t.citta), 'primary', ic('mappa') + 'Portami lì')}${sito ? ext(sito, '', ic('link') + 'Sito') : ''}<button class="btn" data-a="dett" data-k="alloggi" data-id="${h.id}">${ic('info')}Dettagli</button></div>
+      </div>`;
+    }).join('') || '<div class="vuoto">Nessuna città inserita.</div>';
+  }else{
+    corpo = vis('info').map(x => `<button class="riga" style="--c:var(--teal)" data-a="dett" data-k="info" data-id="${x.id}">
+      <div class="ic">${ic('info')}</div><div class="testo"><div class="nome">${esc(x.titolo)}</div></div><span class="vai">${ic('chev-r')}</span></button>`).join('') || '<div class="vuoto">Nessuna informazione.</div>';
+    corpo += `<div class="v-agg">${piu('nuovo', 'info', 'Aggiungi')}</div>`;
+  }
+  return `<div class="segmenti">${[['voli', 'aereo', 'Voli'], ['hotel', 'letto', 'Hotel'], ['info', 'info', 'Info']].map(([k, i, n]) =>
+      `<button class="${sez === k ? 'on' : ''}" data-a="sezViaggio" data-v="${k}">${ic(i)}${n}</button>`).join('')}</div>${corpo}`;
+}
+/* Servizi: la tua agenzia (chiama, WhatsApp) e le scorciatoie alle app utili in viaggio, scelte in base al paese */
+// catalogo delle app utili in viaggio: i link "universali" aprono l'app se è installata, altrimenti il sito.
+// Il viaggiatore sceglie quali vedere (e ne aggiunge di sue); la scelta resta sul telefono (<APP_ID>-app).
+// Un'app web non può sapere quali app sono installate sul telefono: per questo si sceglie da un elenco.
+const APP_UTILI = [
+  { id:'uber', n:'Uber', s:'Taxi e auto', u:'https://m.uber.com/ul/', c:'#000', l:'U', base:1 },
+  { id:'maps', n:'Google Maps', s:'Strade e mezzi', u:'https://www.google.com/maps', c:'#1a73e8', l:'M', base:1 },
+  { id:'traduttore', n:'Traduttore', s:'Google Traduttore', u:'https://translate.google.com', c:'#4285f4', l:'文', base:1 },
+  { id:'go', n:'GO Taxi', s:'I taxi in Giappone', u:'https://go.goinc.jp/', c:'#111', l:'GO', paesi:/giappon/i },
+  { id:'japantravel', n:'Japan Travel', s:'Treni e metro', u:'https://japantravel.navitime.com/', c:'#00a0e9', l:'JT', paesi:/giappon/i },
+  { id:'strade-is', n:'Strade', s:'Strade in Islanda', u:'https://umferdin.is/en', c:'#0063a7', l:'IS', paesi:/island/i },
+  { id:'vedur', n:'Meteo Islanda', s:'Vedur.is', u:'https://en.vedur.is/', c:'#2d8bc9', l:'☁', paesi:/island/i },
+  { id:'bolt', n:'Bolt', s:'Taxi e auto', u:'https://bolt.eu/', c:'#34d186', l:'B', paesi:/portogallo|spagna|grecia|polonia|repubblica ceca|ungheria|estonia|lettonia|lituania|croazia|sudafrica|kenya|tanzania|messico/i },
+  { id:'freenow', n:'FREENOW', s:'Taxi in Europa', u:'https://www.free-now.com/', c:'#c8102e', l:'FN' },
+  { id:'citymapper', n:'Citymapper', s:'Mezzi in città', u:'https://citymapper.com/', c:'#1fb25a', l:'C' },
+  { id:'thefork', n:'TheFork', s:'Prenota un ristorante', u:'https://www.thefork.it/', c:'#00665c', l:'TF' },
+  { id:'tripadvisor', n:'Tripadvisor', s:'Recensioni', u:'https://www.tripadvisor.it/', c:'#34e0a1', l:'TA' },
+  { id:'getyourguide', n:'GetYourGuide', s:'Tour e biglietti', u:'https://www.getyourguide.it/', c:'#ff5533', l:'GY' },
+  { id:'booking', n:'Booking', s:'Hotel', u:'https://www.booking.com/', c:'#003580', l:'B.' },
+  { id:'airbnb', n:'Airbnb', s:'Case ed esperienze', u:'https://www.airbnb.it/', c:'#ff385c', l:'A' },
+  { id:'rome2rio', n:'Rome2Rio', s:'Come arrivare ovunque', u:'https://www.rome2rio.com/', c:'#4a2a8a', l:'R2' },
+  { id:'airalo', n:'Airalo', s:'eSIM dati', u:'https://www.airalo.com/', c:'#1a1a1a', l:'eS' },
+  { id:'lens', n:'Google Lens', s:'Traduci ciò che inquadri', u:'https://lens.google/', c:'#34a853', l:'◎' },
+  { id:'xe', n:'XE', s:'Valute', u:'https://www.xe.com/it/currencyconverter/', c:'#0a146e', l:'XE' },
+  { id:'revolut', n:'Revolut', s:'Carta e cambio', u:'https://app.revolut.com/', c:'#191c1f', l:'R' },
+  { id:'wise', n:'Wise', s:'Carta e cambio', u:'https://wise.com/', c:'#9fe870', l:'W' },
+  { id:'whatsapp', n:'WhatsApp', s:'Messaggi', u:'https://wa.me/', c:'#25d366', l:'W' },
+  { id:'instagram', n:'Instagram', s:'Foto', u:'https://www.instagram.com/', c:'#d62976', l:'IG' }
+];
+const APP_KEY = APP_ID + '-app', MAX_APP = 9;   // con SOS e Farnesina fissi in testa   // quattro per riga, tre righe con il tasto + (due sui telefoni piccoli): la pagina Servizi non deve mai scorrere
+// icona di ogni servizio: quella del suo sito (come nei segnalibri del browser); senza rete resta la sigla colorata
+const dominioDi = u => { try{ return new URL(u).hostname.replace(/^(www|m|app)\./, ''); }catch(e){ return ''; } };
+const iconaApp = (u, c, l, cls = 'au-ic') => `<span class="${cls}" style="background:${c}">${esc(l)}${dominioDi(u) ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(dominioDi(u))}&sz=128" alt="" loading="lazy" onerror="this.remove()">` : ''}</span>`;
+function appScelte(){
+  const paese = (D.viaggio || {}).paese || '', p = leggiJSON(APP_KEY);
+  const scelte = p && p.scelte ? p.scelte : APP_UTILI.filter(a => a.base || (a.paesi && a.paesi.test(paese))).map(a => a.id);
+  return { scelte, mie:(p && p.mie) || [] };
+}
+function alertaApp(){ const el = document.getElementById('app-max'); if(el){ el.hidden = false; el.scrollIntoView({ block:'nearest', behavior:'smooth' }); } }
+function salvaApp(o){ try{ localStorage.setItem(APP_KEY, JSON.stringify(o)); }catch(e){} }
+function foglioApp(){
+  const { scelte, mie } = appScelte(), paese = (D.viaggio || {}).paese || '';
+  const ordinate = APP_UTILI.filter(a => !a.paesi || a.paesi.test(paese) || scelte.includes(a.id)).sort((a, b) => (scelte.includes(b.id) - scelte.includes(a.id)) || ((b.paesi && b.paesi.test(paese) ? 1 : 0) - (a.paesi && a.paesi.test(paese) ? 1 : 0)));
+  return `${testaFoglio('Le tue app')}
+    <p class="sottotitolo" style="margin-top:-6px">Scegli fino a ${MAX_APP} scorciatoie per Servizi. Se l'app è installata si apre lei, altrimenti il sito.</p>
+    <p id="app-max" class="app-max" hidden>Hai già ${MAX_APP} app: togline una per aggiungerne un'altra.</p>
+    <div class="scelta-app">${ordinate.map(a => `<button class="sa-riga ${scelte.includes(a.id) ? 'on' : ''}" data-a="appScegli" data-v="${a.id}">${iconaApp(a.u, a.c, a.l)}<span class="sa-t"><b>${esc(a.n)}</b><small>${esc(a.s)}</small></span><span class="sa-spunta">${ic('check')}</span></button>`).join('')}</div>
+    <div class="v-titolo" style="margin-top:18px">${ic('piu')}Aggiungi un'app o un sito</div>
+    ${mie.map((m, i) => `<div class="sa-riga on">${iconaApp(m.u, 'var(--teal)', m.n.slice(0, 2).toUpperCase())}<span class="sa-t"><b>${esc(m.n)}</b><small>${esc(m.u.replace(/^https?:\/\//, ''))}</small></span><button class="iconbtn" data-a="appTogli" data-v="${i}" aria-label="Togli">${ic('x')}</button></div>`).join('')}
+    <div class="blocco sa-nuova"><input id="app-n" placeholder="Nome (es. Trenitalia)"><input id="app-u" placeholder="Indirizzo (es. trenitalia.com)" inputmode="url" autocapitalize="off"><button class="btn primary full" data-a="appAggiungi">${ic('piu')}Aggiungi</button></div>`;
+}
+const EMERGENZE = [[/giappon/i, [['Polizia', '110'], ['Ambulanza e pompieri', '119']]], [/stati uniti|usa|canad/i, [['Emergenze', '911']]], [/regno unito/i, [['Emergenze', '999']]],
+  [/australi/i, [['Emergenze', '000']]], [/thailand/i, [['Polizia turistica', '1155'], ['Ambulanza', '1669']]], [/./, [['Emergenze', '112']]]];
+function vistaAgenzia(){
+  const paese = (D.viaggio || {}).paese || '';
+  const { scelte, mie } = appScelte();
+  const app = [...APP_UTILI.filter(a => scelte.includes(a.id)).sort((a, b) => scelte.indexOf(a.id) - scelte.indexOf(b.id)),
+    ...mie.map(m => ({ n:m.n, u:m.u, c:'var(--teal)', l:m.n.slice(0, 2).toUpperCase() }))];
+  return `${agenziaCompatta()}
+    <div class="v-titolo sv-t">${ic('link')}App utili<button class="agg" data-a="appModifica" style="margin-left:auto">${ic('edit')}Scegli</button></div>
+    ${(() => { const em = (EMERGENZE.find(([r]) => r.test(paese)) || [, []])[1], n = innerHeight < 720 ? 5 : MAX_APP;
+      return `<div class="app-utili">
+        <button class="app-u fisso" data-a="emergenze" aria-label="Emergenze${paese ? ' in ' + esc(paese) : ''}: ${em.map(([x, num]) => esc(x) + ' ' + num).join(', ')}"><span class="au-ic sos-ic">SOS</span></button>
+        <button class="app-u fisso" data-a="farnesina" aria-label="Farnesina: numeri per gli italiani all'estero">${iconaApp('https://www.esteri.it', '#0b3d91', 'IT')}</button>
+        ${app.slice(0, n).map(a => `<a class="app-u" href="${esc(a.u)}" target="_blank" rel="noopener" aria-label="${esc(a.n)}" title="${esc(a.n)}">${iconaApp(a.u, a.c, a.l)}</a>`).join('')}
+        <button class="app-u app-piu" data-a="appModifica" aria-label="Aggiungi un'app">${app.length > n ? '+' + (app.length - n) : ic('piu')}</button></div>`; })()}`;
+}
+/* la tua agenzia in poco spazio: logo, nome e quattro pulsanti tondi */
+function agenziaCompatta(){
+  const a = AGENZIA; if(!a.nome) return '';
+  const tel = n => String(n || '').replace(/[^+\d]/g, '');
+  const wa = n => { if(linkOk(n)) return linkOk(n); let d = String(n || '').replace(/\D/g, ''); if(/^3\d{8,9}$/.test(d)) d = '39' + d; return d ? 'https://wa.me/' + d : ''; };
+  const c = MARCHIO.consulente || {};
+  const num = c.telefono || a.telefono, w = wa(c.whatsapp || a.whatsapp || (/^\s*(\+39\s*)?3\d/.test(num || '') ? num : ''));
+  const az = [
+    tel(num) && [`tel:${tel(num)}`, 'telefono', 'Chiama', ''],
+    w && [w, 'invia', 'WhatsApp', 'wa'],
+    (c.email || a.email) && [`mailto:${c.email || a.email}`, 'link', 'Email', ''],
+    linkOk(a.sito) && [a.sito, 'mappa', 'Sito', '']
+  ].filter(Boolean);
+  return `<div class="ag-c"><div class="ag-c-testa">${a.logo ? `<img class="ag-logo" src="${esc(a.logo)}" alt="">` : ''}<div><p class="ag-nome">${esc(a.nome)}</p><p class="ag-slogan">${c.nome ? 'Il tuo consulente: ' + esc(c.nome) : 'La tua agenzia'}</p></div></div>
+    <div class="ag-az">${az.map(([u, i, n, cl]) => `<a class="ag-b ${cl}" href="${esc(u)}" ${/^https?:/.test(u) ? 'target="_blank" rel="noopener"' : ''}><span>${ic(i)}</span>${n}</a>`).join('')}</div>
+    ${tel(a.emergenza) ? `<a class="ag-assist" href="tel:${esc(tel(a.emergenza))}">${ic('telefono')}Assistenza in viaggio · ${esc(a.emergenza)}</a>` : ''}</div>`;
+}
+function foglioFarnesina(){
+  return `${testaFoglio('Farnesina')}<p class="sottotitolo" style="margin-top:-6px">Per gli italiani all'estero · tocca per chiamare o aprire</p>
+    <div class="em-righe">
+      <a class="em-r" href="tel:+390636225"><span class="em-ic">${ic('telefono')}</span><span class="em-t"><b>Unità di Crisi</b><small>+39 06 36225 · emergenze all'estero, 24 ore su 24</small></span>${ic('chev-r')}</a>
+      <a class="em-r" href="tel:+3906491115"><span class="em-ic">${ic('telefono')}</span><span class="em-t"><b>Informazioni di viaggio</b><small>+39 06 491115 · Centro di risposta ACI, 24 ore su 24</small></span>${ic('chev-r')}</a>
+      <a class="em-r" href="https://www.viaggiaresicuri.it" target="_blank" rel="noopener"><span class="em-ic">${ic('info')}</span><span class="em-t"><b>Viaggiare Sicuri</b><small>Avvisi e informazioni sul paese</small></span>${ic('chev-r')}</a>
+      <a class="em-r" href="https://www.dovesiamonelmondo.it" target="_blank" rel="noopener"><span class="em-ic">${ic('pin')}</span><span class="em-t"><b>Dove siamo nel mondo</b><small>Registra il tuo viaggio</small></span>${ic('chev-r')}</a>
+    </div>`;
+}
+function foglioEmergenze(){
+  const paese = (D.viaggio || {}).paese || '';
+  const em = (EMERGENZE.find(([r]) => r.test(paese)) || [, []])[1];
+  const telA = String(AGENZIA.emergenza || '').replace(/[^+\d]/g, '');
+  return `${testaFoglio('Emergenze')}<p class="sottotitolo" style="margin-top:-6px">${paese ? 'In ' + esc(paese) + ' · ' : ''}tocca un numero per chiamare</p>
+    <div class="em-grandi">${em.map(([n, num]) => `<a class="em-g" href="tel:${num}"><b>${num}</b><span>${esc(n)}</span></a>`).join('')}</div>
+    <div class="em-righe">
+      ${telA ? `<a class="em-r" href="tel:${esc(telA)}"><span class="em-ic">${ic('telefono')}</span><span class="em-t"><b>Assistenza ${esc(AGENZIA.nome || 'agenzia')}</b><small>${esc(AGENZIA.emergenza)}${AGENZIA.emergenzaOrari ? ' · ' + esc(AGENZIA.emergenzaOrari) : ''}</small></span>${ic('chev-r')}</a>` : ''}
+      <a class="em-r" href="tel:+390636225"><span class="em-ic">${ic('info')}</span><span class="em-t"><b>Farnesina · Unità di Crisi</b><small>+39 06 36225 · attiva 24 ore su 24</small></span>${ic('chev-r')}</a>
+    </div>`;
+}
+/* durata dei voli: dagli orari locali di partenza e arrivo e dal fuso dei due aeroporti (codice IATA tra parentesi) */
+const FUSO_IATA = (() => { const z = {
+  'Europe/Rome':'MXP LIN BGY FCO CIA VCE TSF BLQ PSA FLR NAP CTA PMO BRI TRN GOA VRN CAG OLB BDS AHO SUF TRS PEG',
+  'Asia/Tokyo':'NRT HND KIX ITM NGO FUK CTS OKA', 'Asia/Hong_Kong':'HKG', 'Atlantic/Reykjavik':'KEF', 'Asia/Dubai':'DXB', 'Asia/Qatar':'DOH',
+  'Asia/Dubai ':'AUH', 'Europe/Istanbul':'IST SAW', 'Europe/Berlin':'FRA MUC BER DUS HAM', 'Europe/Paris':'CDG ORY NCE', 'Europe/Amsterdam':'AMS',
+  'Europe/London':'LHR LGW STN MAN', 'Europe/Madrid':'MAD BCN PMI', 'Europe/Zurich':'ZRH GVA', 'Europe/Vienna':'VIE', 'Europe/Helsinki':'HEL',
+  'Europe/Lisbon':'LIS OPO', 'Europe/Athens':'ATH', 'Europe/Brussels':'BRU', 'Europe/Copenhagen':'CPH', 'Europe/Oslo':'OSL', 'Europe/Stockholm':'ARN',
+  'America/New_York':'JFK EWR LGA BOS MIA', 'America/Chicago':'ORD', 'America/Los_Angeles':'LAX SFO', 'America/Cancun':'CUN', 'America/Sao_Paulo':'GRU',
+  'Asia/Bangkok':'BKK', 'Asia/Singapore':'SIN', 'Asia/Seoul':'ICN', 'Asia/Shanghai':'PEK PVG', 'Asia/Taipei':'TPE', 'Asia/Kolkata':'DEL BOM',
+  'Indian/Maldives':'MLE', 'Indian/Mauritius':'MRU', 'Africa/Cairo':'CAI', 'Africa/Johannesburg':'JNB', 'Australia/Sydney':'SYD', 'Asia/Jakarta':'CGK', 'Asia/Makassar':'DPS'
+}; const m = {}; for(const [tz, l] of Object.entries(z)) for(const c of l.split(' ')) m[c] = tz.trim(); return m; })();
+const fusoDi = s => FUSO_IATA[(String(s || '').match(/\(([A-Z]{3})\)/) || [])[1]];
+function istante(locale, tz){
+  const t = Date.parse(locale + ':00Z'); if(isNaN(t)) return NaN;
+  const p = {}; for(const x of new Intl.DateTimeFormat('en-US', { timeZone:tz, hourCycle:'h23', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit' }).formatToParts(t)) p[x.type] = x.value;
+  return t - (Date.UTC(+p.year, p.month - 1, +p.day, +p.hour, +p.minute) - t);
+}
+function durataTra(part, fusoP, arr, fusoA){
+  if(!part || !arr || !fusoP || !fusoA) return '';
+  const m = Math.round((istante(arr.slice(0, 16), fusoA) - istante(part.slice(0, 16), fusoP)) / 6e4);
+  if(!(m > 0) || m > 72 * 60) return '';
+  return Math.floor(m / 60) + ' h' + (m % 60 ? ' ' + String(m % 60).padStart(2, '0') + ' min' : '');
+}
+const durataVolo = v => v.durata || durataTra(v.partenza, fusoDi(v.origine), v.arrivo, fusoDi(v.destinazione));
 /* andata e ritorno sono viaggi con più tratte: ogni tratta è un volo a sé (campo tratta: 1, 2, …) */
 const ordineTratte = (a, b) => (+a.tratta || 1) - (+b.tratta || 1) || (a.partenza || a.data || '').localeCompare(b.partenza || b.data || '');
 const corto = s => String(s || '').replace(/\s*\([A-Z]{3}\)\s*$/, '');
@@ -922,18 +1672,18 @@ function gruppiVoli(voli){
   for(const [tipo, nome, col] of [['andata', 'Andata', 'var(--c-blue)'], ['ritorno', 'Ritorno', 'var(--c-purple)']]){
     const tr = voli.filter(v => v.tipo === tipo).sort(ordineTratte);
     if(!tr.length) continue;
-    const primo = tr[0], ultimo = tr[tr.length - 1], scali = tr.slice(1).map(v => corto(v.origine));
+    const primo = tr[0], ultimo = tr[tr.length - 1], scali = tr.slice(1).map(v => corto(v.origine)), totale = durataTra(primo.partenza, fusoDi(primo.origine), ultimo.arrivo, fusoDi(ultimo.destinazione));
     html.push(`<div class="viaggio-volo ${tipo}" style="--c:${col}">
       <div class="vv-testa"><div class="ic">${ic('aereo')}</div>
         <div class="testo"><div class="nome">${nome} · ${fmtD(primo.data, { day:'numeric', month:'long' })}</div>
-          <div class="info">${esc(corto(primo.origine))} → ${esc(corto(ultimo.destinazione))}${scali.length ? ' · scalo a ' + esc(scali.join(', ')) : ''}</div></div></div>
+          <div class="info">${esc(corto(primo.origine))} → ${esc(corto(ultimo.destinazione))}${scali.length ? ' · scalo a ' + esc(scali.join(', ')) : ''}${totale ? ' · ' + totale + ' in tutto' : ''}</div></div></div>
       ${tr.map((v, i) => rigaTratta(v, i + 1)).join('')}</div>`);
   }
   return html.join('') + voli.filter(v => v.tipo !== 'andata' && v.tipo !== 'ritorno').map(rigaVolo).join('');
 }
 function rigaTratta(v, n){
   const ora = s => s ? s.slice(11, 16) : '';
-  const quando = [v.numero, ora(v.partenza) && 'parte ' + ora(v.partenza), ora(v.arrivo) && 'arriva ' + ora(v.arrivo)].filter(Boolean).join(' · ');
+  const quando = [v.numero, ora(v.partenza) && 'parte ' + ora(v.partenza), ora(v.arrivo) && 'arriva ' + ora(v.arrivo), durataVolo(v)].filter(Boolean).join(' · ');
   return `<button class="tratta" data-a="dett" data-k="voli" data-id="${v.id}">
     <span class="n">${n}</span>
     <span class="testo"><span class="nome">${esc(corto(v.origine))} → ${esc(corto(v.destinazione))}</span><span class="info">${esc(quando || fmtD(v.data, { day:'numeric', month:'long' }))}</span></span>
@@ -944,7 +1694,7 @@ function rigaVolo(v){
   return `<button class="riga" style="--c:var(--c-blue)" data-a="dett" data-k="voli" data-id="${v.id}">
     <div class="ic">${ic('aereo')}</div>
     <div class="testo"><div class="nome">Volo · ${fmtD(v.data, { day:'numeric', month:'long' })}</div>
-      <div class="info">${esc(v.origine)} → ${esc(v.destinazione)}${ora(v.partenza) ? ' · ' + ora(v.partenza) : ''}</div>
+      <div class="info">${esc(v.origine)} → ${esc(v.destinazione)}${ora(v.partenza) ? ' · ' + ora(v.partenza) : ''}${durataVolo(v) ? ' · ' + durataVolo(v) : ''}</div>
       </div>
     <span class="vai">${ic('chev-r')}</span></button>`;
 }
@@ -1004,6 +1754,10 @@ function vistaFoglio(){
   if(sh.tipo === 'impostazioni') dentro = foglioImpostazioni();
   else if(sh.tipo === 'giorno') dentro = foglioGiorno();
   else if(sh.tipo === 'giornoVista') dentro = foglioGiornoVista();
+  else if(sh.tipo === 'cambio') dentro = foglioCambio();
+  else if(sh.tipo === 'app') dentro = foglioApp();
+  else if(sh.tipo === 'emergenze') dentro = foglioEmergenze();
+  else if(sh.tipo === 'farnesina') dentro = foglioFarnesina();
   else if(sh.tipo === 'dett') dentro = foglioDettaglio();
   else if(sh.tipo === 'chiSei') dentro = `${testaFoglio('Chi sei?')}<p class="sottotitolo" style="margin-top:-6px">Serve solo a far vedere agli altri i tuoi preferiti. Lo chiedo una volta.</p>` +
     vis('viaggiatori').map(p => `<button class="btn full" style="margin-bottom:10px;font-size:1.1rem" data-a="sonoIo" data-id="${p.id}">${esc(p.nome)}</button>`).join('') +
@@ -1039,7 +1793,7 @@ function foglioGiornoVista(){
     <button class="btn full" style="margin-top:14px" data-a="modGiorno" data-id="${g.id}">${ic('edit')}Modifica questo giorno</button>`;
 }
 
-/* compagnie aeree frequenti tra Italia e Giappone: codice IATA → nome e sito */
+/* compagnie aeree frequenti: codice IATA → nome e sito */
 const COMPAGNIE = {
   AZ:['ITA Airways','https://www.ita-airways.com'], JL:['Japan Airlines','https://www.jal.co.jp/en/'], NH:['ANA','https://www.ana.co.jp/en/'],
   EK:['Emirates','https://www.emirates.com'], QR:['Qatar Airways','https://www.qatarairways.com'], TK:['Turkish Airlines','https://www.turkishairlines.com'],
@@ -1098,7 +1852,7 @@ function foglioDettaglio(){
     const righe = [['Compagnia', [r.compagnia, r.numero].filter(Boolean).join(' ')], ['Terminal', r.terminal], ['Prenotazione', r.prenotazione], ['Bagaglio', r.bagaglio], ['Note', r.note]].filter(x => x[1]);
     const tot = vis('voli').filter(v => v.tipo === r.tipo).length;
     return `${testaFoglio((r.tipo === 'ritorno' ? 'Ritorno' : r.tipo === 'andata' ? 'Andata' : 'Volo') + (tot > 1 && r.tipo !== 'interno' ? ' · tratta ' + (r.tratta || 1) + ' di ' + tot : ''))}
-      <p class="sottotitolo" style="margin-top:-6px">${fmtD(r.data, { weekday:'long', day:'numeric', month:'long', year:'numeric' })}</p>
+      <p class="sottotitolo" style="margin-top:-6px">${fmtD(r.data, { weekday:'long', day:'numeric', month:'long', year:'numeric' })}${durataVolo(r) ? ' · durata ' + durataVolo(r) : ''}</p>
       <div class="blocco" style="display:flex;gap:12px">
         <div style="flex:1"><div class="etichetta">Partenza</div><p><b>${esc(r.origine)}</b></p><div class="titolo num" style="margin:4px 0 0;font-size:1.5rem">${ora(r.partenza)}</div></div>
         <div style="flex:1;text-align:right"><div class="etichetta">Arrivo</div><p><b>${esc(r.destinazione)}</b></p><div class="titolo num" style="margin:4px 0 0;font-size:1.5rem">${ora(r.arrivo)}${r.arrivo && r.partenza && r.arrivo.slice(0, 10) > r.partenza.slice(0, 10) ? '<sup style="font-size:.55em;color:var(--muted)"> +1</sup>' : ''}</div></div></div>
@@ -1137,6 +1891,14 @@ function foglioGiorno(){
 }
 
 function foglioImpostazioni(){
+  // nelle app delle agenzie: solo condividere il viaggio, uscire e la versione (il resto era dell'app di famiglia)
+  if(AGENZIA.nome) return `${testaFoglio('Impostazioni')}
+    <button class="btn primary full" data-a="invita">${ic('invia')}Condividi con i compagni di viaggio</button>
+    <p class="nota-pie">Manda il link dell'app a chi viaggia con te, per esempio su WhatsApp: si apre già pronta con il vostro viaggio. Mandalo solo a loro, in privato.</p>
+    ${S.esitoImp ? `<p class="esito">${esc(S.esitoImp)}</p>` : ''}
+    <button class="btn danger full" style="margin-top:22px" data-a="esci">Esci da questo telefono</button>
+    <p class="nota-pie">Toglie il viaggio da questo telefono. Per riaprirlo serve di nuovo il link o il QR dell'agenzia.</p>
+    <p class="nota-pie" style="text-align:center;margin-top:26px">Versione ${VERSIONE} · powered by Itinera</p>`;
   const P = vis('viaggiatori');
   const statoTesto = !syncAttiva() ? 'Non attiva: le modifiche restano solo su questo telefono.' :
     S.sync.stato === 'errore' ? 'Problema: ' + S.sync.errore : S.sync.ora ? 'Attiva. Ultimo aggiornamento alle ' + new Date(S.sync.ora).toLocaleTimeString('it-IT', { hour:'2-digit', minute:'2-digit' }) + '.' : 'Attiva.';
@@ -1160,13 +1922,16 @@ function foglioImpostazioni(){
     <div class="sec">Altro</div>
     <div class="due"><button class="btn" data-a="esporta">${ic('giu')}Salva copia</button><button class="btn" data-a="importa">${ic('su')}Carica copia</button></div>
     <button class="btn danger full" style="margin-top:12px" data-a="esci">Esci da questo telefono</button>
-    <p class="nota-pie">Versione ${VERSIONE}</p>`;
+    <p class="nota-pie">Versione ${VERSIONE}${AGENZIA.nome ? ' · powered by Itinera' : ''}</p>`;
 }
 
 
 /* =========================== AZIONI =========================== */
 const A = {
   tab(d){ S.tab = d.v; S.animProssimo = true; render(); window.scrollTo(0, 0); },
+  sezViaggio(d){ S.viaggioSez = d.v; render(); window.scrollTo(0, 0); },
+  mappaCitta(d){ S.tab = 'luoghi'; S.citta = d.v && trova('tappe', d.v) ? d.v : 'tutte'; S.cat = 'tutti'; S.animProssimo = true; render(); window.scrollTo(0, 0); },
+  agenzia(){ S.tab = 'agenzia'; S.animProssimo = true; render(); window.scrollTo(0, 0); },
   sync(){ syncOra(true); },
   async sblocca(){
     const c = normCodice(document.getElementById('codice-in').value);
@@ -1176,6 +1941,20 @@ const A = {
     catch(e){ S.attesa = false; S.erroreBlocco = 'Codice non corretto.'; render(); }
   },
   apriGiorno(d){ S.sheet = { tipo:'giornoVista', id:d.id }; render(); },
+  cambio(){ S.sheet = { tipo:'cambio' }; render(); },
+  appModifica(){ S.sheet = { tipo:'app' }; render(); },
+  emergenze(){ S.sheet = { tipo:'emergenze' }; render(); },
+  farnesina(){ S.sheet = { tipo:'farnesina' }; render(); },
+  appScegli(d){ const o = appScelte(); if(!o.scelte.includes(d.v) && o.scelte.length + o.mie.length >= MAX_APP){ alertaApp(); return; } o.scelte = o.scelte.includes(d.v) ? o.scelte.filter(x => x !== d.v) : [...o.scelte, d.v]; salvaApp(o); render(); },
+  appTogli(d){ const o = appScelte(); o.mie.splice(+d.v, 1); salvaApp(o); render(); },
+  appAggiungi(){
+    const n = document.getElementById('app-n').value.trim(); let u = document.getElementById('app-u').value.trim();
+    if(!n || !u) return;
+    if(!/^https?:\/\//i.test(u)) u = 'https://' + u;
+    const o = appScelte(); if(o.scelte.length + o.mie.length >= MAX_APP){ alertaApp(); return; } o.mie.push({ n, u }); salvaApp(o); render();
+  },
+  cvInverti(){ S.cvInv = !S.cvInv; try{ localStorage.setItem(CAMBIO_KEY + '-ordine', S.cvInv ? 'valuta' : 'euro'); }catch(e){} render(); },
+  cvRapido(d){ const e = document.getElementById('cv-val'); if(e){ e.value = d.v; e.dispatchEvent(new Event('input', { bubbles:true })); } },
   sonoIo(d){
     cfg.io = d.id; salvaCfg();
     const dopo = S.sheet && S.sheet.dopo, prima = S.sheet && S.sheet.prima;
@@ -1192,6 +1971,7 @@ const A = {
   tipo(d){ S.cat = d.v; render(); },
   cassetto(){ S.cassetto = !S.cassetto; render(); },
   aggiornaApp(){ aggiornaApp(); },
+  installaApp(){ installaApp(); }, installaDopo(){ installaDopo(); }, copiaLinkInstalla(){ copiaLinkInstalla(); },
   vediLuogo(d){
     const k = d.k || 'luoghi', r = trova(k, d.id);
     if(r && conPos(r) && MAPPA){ MAPPA.flyTo([r.lat, r.lon], Math.max(MAPPA.getZoom(), 15), { duration:.6 }); window.scrollTo({ top:0, behavior:'smooth' }); }
@@ -1244,22 +2024,22 @@ const A = {
     syncOra(true).then(() => { if(S.sync.stato === 'ok'){ S.esitoImp = 'Sincronizzato alle ' + new Date().toLocaleTimeString('it-IT'); render(); } }); },
   async invita(){
     const url = linkInvito();
-    const testo = 'Ecco l’app del nostro viaggio in Giappone. Aprila dal telefono e aggiungila alla schermata Home: ' + url;
-    if(!syncAttiva()) S.esitoImp = 'Attenzione: senza Supabase configurato i compagni vedono il programma ma non le modifiche degli altri.';
-    try{ if(navigator.share){ await navigator.share({ title:'Giappone 2027', text:testo }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
+    const testo = 'Ecco l’app del nostro viaggio: ' + MARCHIO.app.nome + '. Aprila dal telefono e aggiungila alla schermata Home: ' + url;
+    if(!syncAttiva() && !AGENZIA.nome) S.esitoImp = 'Attenzione: senza Supabase configurato i compagni vedono il programma ma non le modifiche degli altri.';
+    try{ if(navigator.share){ await navigator.share({ title:MARCHIO.app.nome, text:testo }); return; } }catch(e){ if(e && e.name === 'AbortError') return; }
     try{ await navigator.clipboard.writeText(url); S.esitoImp = 'Link copiato: incollalo in un messaggio privato.'; }
     catch(e){ prompt('Copia questo link:', url); }
     render();
   },
   esporta(){
-    const blob = new Blob([JSON.stringify({ app:'giappone-2027', versione:VERSIONE, dati:D }, null, 1)], { type:'application/json' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'giappone-2027-' + oggiISO() + '.json'; a.click();
+    const blob = new Blob([JSON.stringify({ app:APP_ID, versione:VERSIONE, dati:D }, null, 1)], { type:'application/json' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = APP_ID + '-' + oggiISO() + '.json'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   },
   importa(){
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
     inp.onchange = () => { const f = inp.files[0]; if(!f) return; f.text().then(t => {
-      try{ const o = JSON.parse(t); if(o.app !== 'giappone-2027' || !o.dati) throw 0; D = unisci(D, o.dati); salvaLocale(); pianificaSync(); S.esitoImp = 'Copia importata e unita ai dati.'; render(); }
+      try{ const o = JSON.parse(t); if(o.app !== APP_ID || !o.dati) throw 0; D = unisci(D, o.dati); salvaLocale(); pianificaSync(); S.esitoImp = 'Copia importata e unita ai dati.'; render(); }
       catch(e){ alert('Il file non è una copia di questa app.'); } }); };
     inp.click();
   },
@@ -1273,7 +2053,7 @@ const A = {
     const righe = [['Nome','Indirizzo','Città','Tipo','Note','Sito']].concat(vis('luoghi').map(l =>
       [l.nome, l.q || l.nome, tappa(l.tappa).citta, (CAT[l.cat] || CAT.altro)[1], l.note, l.link]));
     const blob = new Blob(['﻿' + righe.map(r => r.map(q).join(',')).join('\n')], { type:'text/csv' });
-    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'luoghi-giappone-2027.csv'; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'luoghi-' + APP_ID + '.csv'; a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   }
 };
@@ -1303,6 +2083,23 @@ function salvaCampoAttivo(){
 }
 /* trascinare su o giù la testa del pannello dei luoghi lo apre o lo chiude */
 let tiroY = null;
+/* scorrere col dito a destra o a sinistra passa alla scheda accanto, nell'ordine della pillola (sulla Mappa solo da pillola, barra in alto e pannello dei luoghi) */
+let dito = null;
+document.addEventListener('touchstart', e => {
+  const t = e.target;
+  // sulla pillola e sulla barra in alto funziona sempre; sulla Mappa anche sul pannello dei luoghi, ma non sulla mappa stessa
+  const sicuro = t.closest('.tabbar, .topbar') || (S.tab === 'luoghi' && t.closest('.cassetto'));
+  dito = !S.sheet && (S.tab !== 'luoghi' || sicuro) && !document.getElementById('alba') && !t.closest('input, textarea, select, .chips, .foglio, .velo, #installa, #nuova, .leaflet-container')
+    ? { x:e.touches[0].clientX, y:e.touches[0].clientY, t:Date.now() } : null;
+}, { passive:true });
+document.addEventListener('touchend', e => {
+  if(!dito) return;
+  const dx = e.changedTouches[0].clientX - dito.x, dy = e.changedTouches[0].clientY - dito.y, dt = Date.now() - dito.t; dito = null;
+  if(Math.abs(dx) < 70 || Math.abs(dy) > Math.abs(dx) * .6 || dt > 700) return;
+  const elenco = schede().map(x => x[0]), i = elenco.indexOf(S.tab), j = i + (dx < 0 ? 1 : -1);
+  if(i < 0 || j < 0 || j >= elenco.length) return;
+  S.tab = elenco[j]; S.scorriProssimo = dx < 0 ? 'sx' : 'dx'; render(); window.scrollTo(0, 0);
+}, { passive:true });
 document.addEventListener('touchstart', e => { tiroY = e.target.closest('.maniglia, .c-titolo') ? e.touches[0].clientY : null; }, { passive:true });
 document.addEventListener('touchend', e => {
   if(tiroY == null) return;
@@ -1343,14 +2140,16 @@ setInterval(() => { if(document.visibilityState === 'visible' && cfg.codice && D
 
 (async function avvio(){
   const alba = document.getElementById('alba');
-  if(alba){ const via = () => alba.remove(); alba.addEventListener('click', via); setTimeout(via, 3600); }
+  // se la scena deve prima caricare le sue immagini (window.albaPronta), i tempi dell'apertura partono quando è pronta (al più 2,5 s)
+  if(alba){ const via = () => alba.remove(); alba.addEventListener('click', via);
+    Promise.race([window.albaPronta || Promise.resolve(), new Promise(r => setTimeout(r, 2500))]).then(() => { alba.classList.remove('attesa'); setTimeout(via, 4300); }); }
   leggiInvito();
   if(cfg.codice){
     try{ await applicaSeme(cfg.codice); }
     catch(e){ if(!D){ S.erroreBlocco = 'Il codice salvato non apre i dati: inseriscilo di nuovo.'; cfg.codice = ''; salvaCfg(); } }
   }
   render();
-  if(cfg.codice && D) syncOra();
+  if(cfg.codice && D){ syncOra(); setTimeout(() => mostraInstalla(), alba ? 4400 : 600); }
   if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
   setTimeout(controllaVersione, 2500);
   setInterval(controllaVersione, 10 * 60 * 1000);
@@ -1366,6 +2165,15 @@ async function controllaVersione(){
     if(m && m[1] !== VERSIONE) avvisoVersione(m[1]);
   }catch(e){}
 }
+async function installaApp(){
+  if(!promptInstalla) return;
+  promptInstalla.prompt();
+  const r = await promptInstalla.userChoice.catch(() => ({}));
+  promptInstalla = null;
+  if(r.outcome !== 'accepted') mostraInstalla(true);
+}
+function installaDopo(){ try{ localStorage.setItem(NO_INSTALLA, '1'); }catch(e){} document.getElementById('installa')?.remove(); }
+async function copiaLinkInstalla(){ try{ await navigator.clipboard.writeText(linkInvito()); const b = document.querySelector('[data-a=copiaLinkInstalla]'); if(b) b.textContent = 'Link copiato: incollalo in Safari'; }catch(e){ prompt('Copia questo link e aprilo in Safari', linkInvito()); } }
 function avvisoVersione(v){
   let el = document.getElementById('nuova');
   if(!el){ el = document.createElement('div'); el.id = 'nuova'; document.body.appendChild(el); }
@@ -1375,7 +2183,7 @@ async function aggiornaApp(){
   const el = document.getElementById('nuova'); if(el) el.querySelector('button').textContent = 'Un attimo…';
   try{
     if('serviceWorker' in navigator){ const r = await navigator.serviceWorker.getRegistration(); if(r) await r.update(); }
-    if(window.caches) for(const k of await caches.keys()) await caches.delete(k);
+    if(window.caches) for(const k of await caches.keys()) if(k.startsWith(APP_ID + '-')) await caches.delete(k);
   }catch(e){}
   location.replace(location.pathname + '?v=' + Date.now() + location.hash);
 }

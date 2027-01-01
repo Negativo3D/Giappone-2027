@@ -1,14 +1,17 @@
-/* Service worker: tiene una copia dell'app per usarla anche senza rete
-   (in Giappone, in metro o senza eSIM). Prima prova la rete, se non c'è
-   usa la copia salvata. I dati del viaggio stanno nel telefono, non qui. */
-const CACHE = 'giappone-2027-v36';
+/* Service worker dell'app del cliente (modello Itinera): tiene una copia dell'app per usarla
+   anche senza rete. Prima prova la rete, se non c'è usa la copia salvata.
+   Più app possono stare sullo stesso dominio: ognuna tocca solo le sue cache (prefisso APP_ID). */
+const APP_ID = 'giappone-2027';
+const CACHE = APP_ID + '-3.8.202701010926';
 const FILE = ['./', './index.html', './manifest.webmanifest', './icona-180.png', './icona-192.png', './icona-512.png', './vendor/leaflet/leaflet.js', './vendor/leaflet/leaflet.css'];
+// immagini dell'apertura col logo dell'agenzia, se ci sono: in memoria subito, così l'animazione non aspetta la rete
+const FACOLTATIVI = ['./decollo-logo.png', './decollo-aereo.png', './decollo-scia.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE)).then(() => self.skipWaiting()));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILE).then(() => Promise.all(FACOLTATIVI.map(f => c.add(f).catch(() => {}))))).then(() => self.skipWaiting()));
 });
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n !== CACHE).map(n => caches.delete(n))))
+  e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith(APP_ID + '-') && n !== CACHE).map(n => caches.delete(n))))
     .then(() => self.clients.claim()));
 });
 self.addEventListener('fetch', e => {
